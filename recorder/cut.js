@@ -47,6 +47,15 @@ var Cut = (() => {
   const bytesToText = (b) => { let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(s); };
   const fromText = (t) => { const s = atob(t), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); const d = new DataView(b.buffer), x = new Float32Array(b.length >> 1); for (let i = 0; i < x.length; i++) x[i] = d.getInt16(i * 2, true) / 32767; return x; };
 
+  // 波形 → WAV。iPhone の消音モードでも鳴るよう、<audio> で再生するために使う
+  const wav = (x) => {
+    const b = new ArrayBuffer(44 + x.length * 2), d = new DataView(b), t = (p, s) => [...s].forEach((c, i) => d.setUint8(p + i, c.charCodeAt(0)));
+    t(0, 'RIFF'); d.setUint32(4, 36 + x.length * 2, true); t(8, 'WAVEfmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true);
+    d.setUint32(24, RATE, true); d.setUint32(28, RATE * 2, true); d.setUint16(32, 2, true); d.setUint16(34, 16, true); t(36, 'data'); d.setUint32(40, x.length * 2, true);
+    for (let i = 0; i < x.length; i++) d.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x[i])) * 32767, true);
+    return b;
+  };
+
   // 試し用の簡単なつなぎ合わせ。get(かな) で録音を渡す
   const units = (kana) => kana.match(/[ぁ-ん][ゃゅょ]|[ぁ-んー]|[、。？]/g) || [];
   const join = (kana, get) => {
@@ -67,6 +76,6 @@ var Cut = (() => {
     return out.subarray(0, len);
   };
 
-  return { RATE, LIST, GROUPS, segments, resample, problem, toText, fromText, bytesToText, units, join, rms };
+  return { wav, RATE, LIST, GROUPS, segments, resample, problem, toText, fromText, bytesToText, units, join, rms };
 })();
 if (typeof module !== 'undefined') module.exports = Cut;

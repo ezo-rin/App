@@ -128,6 +128,15 @@ var Synth = (() => {
     return out;
   };
 
+  // 波形 → WAV。iPhone の消音モードでも鳴るよう、<audio> で再生するために使う
+  const wav = (x) => {
+    const b = new ArrayBuffer(44 + x.length * 2), d = new DataView(b), t = (p, s) => [...s].forEach((c, i) => d.setUint8(p + i, c.charCodeAt(0)));
+    t(0, 'RIFF'); d.setUint32(4, 36 + x.length * 2, true); t(8, 'WAVEfmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true);
+    d.setUint32(24, RATE, true); d.setUint32(28, RATE * 2, true); d.setUint16(32, 2, true); d.setUint16(34, 16, true); t(36, 'data'); d.setUint32(40, x.length * 2, true);
+    for (let i = 0; i < x.length; i++) d.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x[i])) * 32767, true);
+    return b;
+  };
+
   const STYLES = {
     oyaji: { f0: 98, tract: 0.93, slow: 1.12, rough: 0.022, creak: 0.16, breath: 0.09, wobble: 0.012, dark: 5200, tank: 0.2 },
     kobito: { f0: 205, tract: 1.2, slow: 0.95, rough: 0.012, creak: 0, breath: 0.05, wobble: 0.02, dark: 7000, tank: 0.22 },
@@ -151,6 +160,6 @@ var Synth = (() => {
   // Claude が付けた読みを使ってよいか
   const usable = (yomi, text) => typeof yomi === 'string' && yomi.length <= 600 && !/[一-龠a-zA-Z0-9]/.test(yomi) && (yomi.match(/[ぁ-んァ-ヶー]/g) || []).length >= text.length * 0.6;
 
-  return { RATE, STYLES, parse, render, kana, usable };
+  return { wav, RATE, STYLES, parse, render, kana, usable };
 })();
 if (typeof module !== 'undefined') module.exports = Synth;

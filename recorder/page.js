@@ -6,10 +6,20 @@
   const msg = (t) => { $('msg').textContent = t; };
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const audio = () => { ctx ||= new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state !== 'running') ctx.resume().catch(() => {}); return ctx; };
-  const halt = () => { playing++; if (src) { src.onended = null; try { src.stop(); } catch { /* 停止済み */ } src = null; } };
+  const el = new Audio(); let url = '', finish = null;
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* 未対応 */ }
+  const halt = () => { playing++; el.pause(); if (src) { src.onended = null; try { src.stop(); } catch { /* 停止済み */ } src = null; } const f = finish; finish = null; f?.(); };
+  const direct = (x) => { const c = audio(), b = c.createBuffer(1, Math.max(1, x.length), RATE); b.getChannelData(0).set(x); src = c.createBufferSource(); src.buffer = b; src.connect(c.destination); src.onended = () => { const f = finish; finish = null; f?.(); }; src.start(); };
+  // 小さい録音は、聞くときだけ大きくする（保存する音は変えない）
+  const loud = (x) => { let p = 0; for (const v of x) p = Math.max(p, Math.abs(v)); const g = p > 0.002 ? Math.min(20, 0.9 / p) : 1; return g > 1 ? x.map((v) => v * g) : x; };
   const sound = (x) => new Promise((done) => {
-    const c = audio(), b = c.createBuffer(1, Math.max(1, x.length), RATE); b.getChannelData(0).set(x);
-    src = c.createBufferSource(); src.buffer = b; src.connect(c.destination); src.onended = done; src.start();
+    finish = done; const y = loud(x); if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(new Blob([Cut.wav(y)], { type: 'audio/wav' })); const mine = url;
+    el.src = url; el.onended = () => { if (finish === done) { finish = null; done(); } };
+    el.play().catch((e) => {
+      if (finish !== done || mine !== url || e?.name === 'AbortError') return;
+      try { direct(y); if (ctx.state !== 'running') throw 0; } catch { msg(`音を再生できませんでした（${e?.name || '不明なエラー'}）。この表示を教えてください。`); }
+    });
+    setTimeout(() => { if (finish === done && !src && el.currentTime === 0) msg('音が始まりません。もう一度押しても同じなら、この表示を教えてください。'); }, 2500);
   });
   const play = (x) => { halt(); return sound(x); };
 
@@ -89,7 +99,7 @@
 
   // マイク：声が出たら録り、黙ったら次の音へ進む
   const showLive = () => { const o = LIST[live.at]; if (!o) { stopLive(); msg('最後の音まで録りました。'); return; } $('now').textContent = o.k; $('now').style.fontSize = o.k.length > 2 ? '56px' : ''; live.buf = []; live.on = false; live.quiet = 0; };
-  const stopLive = () => { if (!live) return; live.node.disconnect(); live.in.disconnect(); live.stream.getTracks().forEach((t) => t.stop()); live = null; $('live').hidden = true; draw(); };
+  const stopLive = () => { if (!live) return; live.node.disconnect(); live.in.disconnect(); live.stream.getTracks().forEach((t) => t.stop()); live = null; try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* 未対応 */ } $('live').hidden = true; draw(); };
   const hear = (x) => {
     const L = live; if (!L) return; const v = Cut.rms(x, 0, x.length), sec = x.length / L.rate; $('level').firstChild.style.width = `${Math.min(100, v * 500)}%`;
     if (L.warm < 0.9) { L.warm += sec; if (L.warm > 0.3) L.noise = Math.max(L.noise, v); if (L.warm >= 0.9) { L.th = Math.max(0.006, Math.min(0.05, L.noise * 2.5)); $('liveTip').textContent = '大きく出た音を、棒読みで言ってください。黙ると次に進みます。'; showLive(); } return; }
@@ -107,6 +117,7 @@
     halt(); msg('');
     try {
       const c = audio(), stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch { /* 未対応 */ }
       stopLive(); const input = c.createMediaStreamSource(stream), node = c.createScriptProcessor(2048, 1, 1);
       live = { stream, in: input, node, at, rate: c.sampleRate, warm: 0, noise: 0, th: 0.02, buf: [], on: false, quiet: 0 };
       node.onaudioprocess = (e) => hear(e.inputBuffer.getChannelData(0).slice()); input.connect(node); node.connect(c.destination);
@@ -115,6 +126,7 @@
       msg(e?.name === 'NotFoundError' ? 'マイクが見つかりません。' : 'この画面ではマイクを使えません。ボイスメモで録って「音声ファイルを選ぶ」から入れてください。マイクを許可した直後なら、もう一度押してください。');
     }
   };
+  $('beep').onclick = () => { const x = new Float32Array(RATE * 0.8).map((_, i) => Math.sin(i / RATE * 6.283 * (i < RATE * 0.4 ? 660 : 880)) * 0.5 * Math.min(1, i / 400)); msg('「ポン・ピン」と鳴っていれば、端末の音は出ています。'); play(x); };
   $('mic').onclick = () => startLive(firstEmpty());
   $('stop').onclick = stopLive;
   $('skip').onclick = () => { if (live?.warm >= 0.9) { live.at++; showLive(); } };
