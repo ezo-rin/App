@@ -15,13 +15,16 @@
   };
   // 話しかけられたときの返事だけ声に出す。独り言や、つつかれた文句は文字のまま。
   const voiced = () => s.voice && Voice.available();
+  let voiceTold = false;
   const answer = async (text) => {
     if (!text) return;
     say(text); if (!voiced()) return;
-    const until = talkEnd - t; talkEnd = 0;
+    const left = talkEnd - t; talkEnd = 0;
     const r = await Voice.speak(text);
     if (r === true) { hideAt = Math.max(hideAt, t + 2.5); return; }
-    if ($('bubble').textContent === text) talkEnd = t + until;
+    if ($('bubble').textContent === text) talkEnd = t + left;
+    if (r === 'sound_off') tell('右上の音のボタンを押すと、声が出ます。');
+    if (r === false && !voiceTold) { voiceTold = true; tell('この端末では声を出せませんでした。文字で返します。'); }
     if (r === 'no_gesture') { s.voice = false; voiceBtn(); tell('声が止まっています。「声 切」を押すと、また話します。'); }
   };
   const voiceBtn = () => {
@@ -30,7 +33,12 @@
   };
   const stream = (text) => { $('bubble').textContent = text; $('bubble').hidden = false; if (!voiced()) talkEnd = t + 0.7; hideAt = Infinity; };
   const tell = (text) => { notice = text; noticeUntil = t + 9; panel(); };
-  const canAsk = () => !!sample && !aiOff && s.ai && s.alive && s.stage >= 2;
+  const canAsk = () => !aiOff && s.ai && s.alive && s.stage >= 2;
+  // Claude の準備を待つ。待たずに用意したセリフを返すと、AI が壊れているように見えるため。
+  let ready = Promise.resolve(null);
+  const until = (p, sec, signal) => new Promise((ok, no) => {
+    const id = setTimeout(() => ok(null), sec * 1000); signal.addEventListener('abort', () => { clearTimeout(id); no({ code: 'cancelled' }); }); p.then(ok, () => ok(null));
+  });
   const stop = () => { ctl?.abort(); };
   const scripted = (text) => { const r = Talk.reply(s, text); if (!r) return; if (s.stage >= 2) { AI.remember(s, true, text); AI.remember(s, false, r); } answer(r); };
   const converse = async (text) => {
@@ -38,7 +46,8 @@
     const me = s, my = ctl = new AbortController();
     $('send').textContent = 'やめる'; $('bubble').textContent = '……'; $('bubble').hidden = false; $('bubble').scrollTop = 0; hideAt = Infinity;
     try {
-      const { text: raw } = await sample(AI.messages(me, text, Date.now()), {
+      const ask = sample || await until(ready, 20, my.signal); if (s !== me) return; if (!ask) throw { code: 'not_ready' };
+      const { text: raw } = await ask(AI.messages(me, text, Date.now()), {
         cache: false, signal: my.signal, onText: ({ text: now }) => { const v = AI.speech(now); if (v && s === me) stream(v); },
       });
       if (s !== me) return;
@@ -66,7 +75,7 @@
       const e = cells[i], n = Core.clamp(v(), 0, 100);
       e.classList.toggle('bad', bad()); e.querySelector('u').style.width = `${n}%`; e.querySelector('b').textContent = txt ? txt() : Math.round(n);
     });
-    $('stage').textContent = s.alive ? Core.title(s) : '……'; $('set').textContent = `${s.heater}度`;
+    $('stage').textContent = s.alive ? Core.title(s) + (s.stage < 2 ? '（まだ片言）' : !s.ai || aiOff ? '（決まったセリフで会話中）' : sample ? '（AIで会話中）' : '（AIに接続中）') : '……'; $('set').textContent = `${s.heater}度`;
     for (const id of ['feed', 'air', 'clean']) $(id).disabled = !s.alive || s.stage === 0;
     $('hint').textContent = t < noticeUntil ? notice : !s.alive ? '静かになってしまった。「日誌」から、もう一度卵を迎えられます。'
       : s.stage === 0 ? (Core.tempOk(s) ? 'もうすぐ生まれそう。' : s.temp < 22 ? '卵が冷えている。温度設定を25度くらいに上げよう。' : '熱すぎる。温度を25度くらいに下げよう。')
@@ -185,7 +194,8 @@
     if (typeof speechSynthesis !== 'undefined') speechSynthesis.addEventListener?.('voiceschanged', voiceBtn);
     document.addEventListener('visibilitychange', () => { if (document.hidden) { Voice.stop(); save(); } });
     addEventListener('pagehide', () => { Voice.stop(); save(); });
-    window.claude?.use?.('sample').then((f) => { sample = f; if ($('menu').open) book(); }, () => {});
+    ready = window.claude?.use ? window.claude.use('sample').catch(() => null) : Promise.resolve(null);
+    ready.then((f) => { sample = f; if (!f) aiOff = true; panel(); if ($('menu').open) book(); });
   };
   const hot = window.claude?.hot;
   if (hot?.ready) hot.ready(start); else start(hot?.data ?? {});

@@ -6,7 +6,7 @@ const grown = (stage) => Object.assign(Core.fresh(0), { stage, heater: 25, temp:
 
 test('卵は冷たいと孵化せず、温めると孵化する', () => {
   const s = Core.fresh(0); Core.tick(s, 5, 0); assert.equal(s.stage, 0);
-  s.heater = 25; Core.tick(s, 2, 0); assert.equal(s.stage, 1);
+  s.heater = 25; for (let i = 0; i < 40 && s.stage === 0; i++) Core.tick(s, 0.05, 0); assert.equal(s.stage, 1);
 });
 test('世話を続ければ成体になり、会話量で姿が変わる', () => {
   for (const [talks, form] of [[20, 'sage'], [0, 'round']]) {

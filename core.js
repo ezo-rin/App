@@ -3,8 +3,8 @@
 var Core = (() => {
   const AWAY_RATE = 0.05;
   const STAGES = [
-    { id: 'egg', name: '卵', need: 0.5 },
-    { id: 'larva', name: '稚魚', need: 3 },
+    { id: 'egg', name: '卵', need: 0.1 },
+    { id: 'larva', name: '稚魚', need: 0.4 },
     { id: 'fish', name: '人面魚', need: 8 },
     { id: 'adult', name: '成体', need: Infinity },
   ];
@@ -41,9 +41,9 @@ var Core = (() => {
       const room = Math.sin(s.clock / 1.3) * 1.5;          // 室温のゆらぎ
       s.temp += (s.heater + room - s.temp) * (1 - Math.exp(-d * 2.5));
       if (s.stage > 0) {
-        s.food = clamp(s.food - 4 * d, 0, 100);
-        s.oxygen = clamp(s.oxygen - 5 * d, 0, 100);
-        s.dirt = clamp(s.dirt + 3 * d, 0, 100);
+        s.food = clamp(s.food - 2 * d, 0, 100);
+        s.oxygen = clamp(s.oxygen - 2 * d, 0, 100);
+        s.dirt = clamp(s.dirt + 1.5 * d, 0, 100);
         let harm = 0;
         if (s.food < 5) harm += 6;
         if (s.oxygen < 12) harm += 10;

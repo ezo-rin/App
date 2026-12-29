@@ -29,11 +29,13 @@ var Voice = (() => {
     const timer = setTimeout(() => { if (!began && current === u) { syn.cancel(); end(false); } }, 4000);
     u.onstart = () => { began = true; if (current === u) set(true); };
     u.onend = () => end(true); u.onerror = (e) => end(began || e.error === 'canceled' || e.error === 'interrupted');
-    syn.cancel(); syn.speak(u);
+    // iOS では cancel の直後に speak すると無音になるので、少し間をあける
+    const busy = syn.speaking || syn.pending; if (busy) syn.cancel();
+    setTimeout(() => { if (current === u) syn.speak(u); else end(true); }, busy ? 120 : 0);
   });
   // 話せた・本人が止めた → true、声が出なかった → false か 'no_gesture'
   const speak = async (text) => {
-    const m = mode(); if (!m || (owned && !ownedOn)) return false;
+    const m = mode(); if (!m) return false; if (owned && !ownedOn) return 'sound_off';
     const my = ++turn;
     if (m === 'browser') return browser(text);
     try { await tts.speak(text, { voice: 'rounded', rate: 0.92, language: 'ja' }); return true; } catch (e) {
