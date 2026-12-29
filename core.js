@@ -15,7 +15,7 @@ var Core = (() => {
     stage: 0, growth: 0, form: null,
     food: 70, oxygen: 80, dirt: 10, temp: 19, heater: 19, health: 100,
     bond: 20, talks: 0, meals: 0, alive: true,
-    memory: {}, log: [{ t: now, text: '卵がひとつ、届いた。' }],
+    memory: {}, notes: [], chat: [], ai: true, log: [{ t: now, text: '卵がひとつ、届いた。' }],
   });
 
   const tempOk = (s) => s.temp >= 22 && s.temp <= 28;
@@ -90,6 +90,8 @@ var Core = (() => {
       const a = raw[k], b = base[k];
       if (typeof b === 'number' ? Number.isFinite(a) : k === 'form' ? a === 'sage' || a === 'round' : Array.isArray(b) ? Array.isArray(a) : a && typeof a === typeof b) base[k] = a;
     }
+    base.notes = base.notes.filter((n) => typeof n === 'string');
+    base.chat = base.chat.filter((m) => m && typeof m.text === 'string' && m.text);
     base.alive = raw.alive !== false;
     base.stage = clamp(Math.floor(base.stage), 0, 3);
     if (base.stage === 3 && !base.form) base.form = 'round';

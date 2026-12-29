@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>水槽のジンメ</title>
-<meta name="claude:search" content="皮肉屋の人面魚を水槽で育てて会話する日本語の飼育ゲーム。水温、エサ、空気、水換えを世話しながら卵から成体まで育て、文字で話しかける。深い緑の水槽と朱色の操作盤の見た目。仮想ペット、育成シミュレーション、しゃべる魚。">
+<meta name="claude:search" content="皮肉屋の人面魚を水槽で育てて会話する日本語の飼育ゲーム。水温、エサ、空気、水換えを世話しながら卵から成体まで育て、文字で話しかけるとClaudeがその場で考えて返事をし、話した内容を覚える。深い緑の水槽と朱色の操作盤の見た目。仮想ペット、育成シミュレーション、しゃべる魚。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Kiwi+Maru:wght@400;500&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -28,12 +28,17 @@
 <dialog id="menu" aria-labelledby="menuT">
   <h2 id="menuT">飼育日誌</h2>
   <div id="facts"></div>
+  <ul id="notes"></ul>
+  <button id="forget" type="button">覚えたことを全部消す</button>
+  <label id="aiRow" for="ai"><input id="ai" type="checkbox"><span>AIで自由に会話する<small id="aiNote"></small></span></label>
+  <h3>できごと</h3>
   <ol id="log"></ol>
   <p>放置中は時間がゆっくり進みます。記録はこのブラウザにだけ保存されます。</p>
   <div class="row"><button id="skip" type="button">3分進める（試作用）</button><button id="restart" type="button">卵からやり直す</button><button id="close" type="button">閉じる</button></div>
 </dialog>
 <script src="core.js"></script>
 <script src="talk.js"></script>
+<script src="ai.js"></script>
 <script src="draw.js"></script>
 <script src="main.js"></script>
 </body>

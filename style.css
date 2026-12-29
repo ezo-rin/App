@@ -39,3 +39,10 @@ dialog p{font-size:14px}
 @media(max-width:480px){#gauges{gap:8px;font-size:13px}#tools button{flex:1;padding:0 8px}#tools label{flex-basis:100%}}
 @media(max-height:560px){#panel{gap:8px;padding-top:8px}#bubble,#hint{text-wrap:balance}
 #bubble{top:64px;font-size:15px}#hint{display:none}}
+#send{min-width:84px}
+h3{font-size:16px;margin:18px 0 0}
+#facts{margin-top:10px}#notes{margin:8px 0 12px;padding-left:1.3em}
+#forget{min-height:44px;font-size:15px;background:none;color:var(--deep);box-shadow:none;border:2px solid var(--deep)}
+#aiRow{display:flex;gap:12px;align-items:flex-start;margin-top:18px;cursor:pointer}
+#ai{flex:none;width:24px;height:24px;margin:0;accent-color:var(--red)}
+#aiRow small{display:block;font-size:14px;color:#7a3a28}

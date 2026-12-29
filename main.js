@@ -2,7 +2,8 @@
   const KEY = 'jinme.v1', $ = (id) => document.getElementById(id);
   const cv = $('view'), c = cv.getContext('2d');
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  let s, w = 1, h = 1, t = 0, prev = 0, saved = 0, talkEnd = 0, hideAt = 0, nextIdle = 0, blinkAt = 2, sureUntil = 0;
+  let s, w = 1, h = 1, t = 0, prev = 0, saved = 0, talkEnd = 0, hideAt = 0, nextIdle = 0, blinkAt = 2, sureUntil = 0, forgetUntil = 0;
+  let sample = null, aiOff = false, ctl = null, notice = '', noticeUntil = 0;
   let pellets = [], bubbles = [], attract = null, look = null;
   const p = { x: 0, y: 0, tx: 0, ty: 0, turn: 1, dir: 1, tilt: 0, size: 100, vx: 0, wait: 0 };
 
@@ -11,6 +12,31 @@
     if (!text) return;
     $('bubble').textContent = text; $('bubble').hidden = false; $('bubble').scrollTop = 0;
     talkEnd = t + Math.min(6, text.length * 0.09); hideAt = t + Math.max(5, text.length * 0.22); nextIdle = t + 25 + Math.random() * 20;
+  };
+  const stream = (text) => { $('bubble').textContent = text; $('bubble').hidden = false; talkEnd = t + 0.7; hideAt = Infinity; };
+  const tell = (text) => { notice = text; noticeUntil = t + 9; panel(); };
+  const canAsk = () => !!sample && !aiOff && s.ai && s.alive && s.stage >= 2;
+  const stop = () => { ctl?.abort(); };
+  const scripted = (text) => { const r = Talk.reply(s, text); if (!r) return; if (s.stage >= 2) { AI.remember(s, true, text); AI.remember(s, false, r); } say(r); };
+  const converse = async (text) => {
+    if (Talk.crisis(text) || !canAsk()) { scripted(text); return; }
+    const me = s, my = ctl = new AbortController();
+    $('send').textContent = 'やめる'; $('bubble').textContent = '……'; $('bubble').hidden = false; $('bubble').scrollTop = 0; hideAt = Infinity;
+    try {
+      const { text: raw } = await sample(AI.messages(me, text, Date.now()), {
+        cache: false, signal: my.signal, onText: ({ text: now }) => { const v = AI.speech(now); if (v && s === me) stream(v); },
+      });
+      if (s !== me) return;
+      const line = AI.speech(raw); if (!line) throw { code: 'empty_completion' };
+      Talk.count(me); Talk.reset(); AI.apply(me, AI.record(raw)); AI.remember(me, true, text); AI.remember(me, false, line);
+      say(line); save();
+    } catch (e) {
+      if (s !== me) return;
+      if (e?.code === 'cancelled') { $('bubble').hidden = true; hideAt = 0; if (s.alive && !$('say').value) $('say').value = text; return; }
+      const f = AI.failure(e?.code); if (f.off) aiOff = true;
+      if (f.line) say(f.line); else scripted(text);
+      if (f.note) tell(f.note);
+    } finally { if (ctl === my) { ctl = null; $('send').textContent = '話す'; nextIdle = t + 30; } }
   };
   const puff = (n, x, y) => { for (let i = 0; i < n; i++) bubbles.push({ x: x + (Math.random() - 0.5) * 40, y: y + Math.random() * 60, r: 2 + Math.random() * 7, k: Math.random() * 6 }); };
 
@@ -27,13 +53,13 @@
     });
     $('stage').textContent = s.alive ? Core.title(s) : '……'; $('set').textContent = `${s.heater}度`;
     for (const id of ['feed', 'air', 'clean']) $(id).disabled = !s.alive || s.stage === 0;
-    $('hint').textContent = !s.alive ? '静かになってしまった。「日誌」から、もう一度卵を迎えられます。'
+    $('hint').textContent = t < noticeUntil ? notice : !s.alive ? '静かになってしまった。「日誌」から、もう一度卵を迎えられます。'
       : s.stage === 0 ? (Core.tempOk(s) ? 'もうすぐ生まれそう。' : s.temp < 22 ? '卵が冷えている。温度設定を25度くらいに上げよう。' : '熱すぎる。温度を25度くらいに下げよう。')
       : s.stage === 1 ? 'まだ言葉を覚えている途中。世話をしながら話しかけてみよう。' : '';
   };
   const happen = (events) => {
     if (events.includes('grow')) { puff(24, p.x, p.y); say(Talk.grew(s)); save(); }
-    if (events.includes('dead')) { $('bubble').hidden = true; save(); }
+    if (events.includes('dead')) { stop(); $('bubble').hidden = true; save(); }
   };
 
   const resize = () => {
@@ -72,7 +98,7 @@
     if (Math.random() < dt * 0.8) puff(1, w * 0.72, h * 0.9);
     bubbles = bubbles.filter((b) => { b.y -= (35 + b.r * 7) * dt; b.x += Math.sin(t * 3 + b.k) * 12 * dt; return b.y > -10; });
     if (t > hideAt) $('bubble').hidden = true;
-    if (t > nextIdle) { nextIdle = t + 30; if (document.activeElement !== $('say') || !$('say').value) say(Talk.idle(s, new Date().getHours())); }
+    if (t > nextIdle) { nextIdle = t + 30; if (!ctl && !$('say').value) { const v = Talk.idle(s, new Date().getHours()); if (v && s.stage >= 2) AI.remember(s, false, v); say(v); } }
     if (t > blinkAt + 0.14) blinkAt = t + 2 + Math.random() * 4;
 
     const tr = Core.trouble(s), eye = look && t < look.until ? look : { x: w / 2, y: h * 0.8 };
@@ -91,8 +117,12 @@
   };
 
   const book = () => {
-    const m = s.memory, label = { name: '呼び名', job: '昼間のこと', food: '好物', fun: '休みの日', worry: '気になること' };
-    $('facts').textContent = `話した回数 ${s.talks}回、食べた粒 ${s.meals}個。` + (Object.keys(m).length ? ` 覚えていること：${Object.keys(label).filter((k) => m[k]).map((k) => `${label[k]}は「${m[k]}」`).join('、')}。` : ' あなたのことは、まだ何も覚えていない。');
+    const m = s.memory, known = Object.keys(AI.KEYS).filter((k) => m[k]).map((k) => `${AI.KEYS[k]}は「${m[k]}」`).concat(s.notes);
+    $('facts').textContent = `話した回数 ${s.talks}回、食べた粒 ${s.meals}個。` + (known.length ? 'あなたについて覚えていること：' : 'あなたのことは、まだ何も覚えていない。');
+    $('notes').replaceChildren(...known.map((v) => { const li = document.createElement('li'); li.textContent = v; return li; }));
+    $('forget').hidden = !known.length && !s.chat.length; $('forget').textContent = '覚えたことを全部消す'; forgetUntil = 0;
+    $('ai').checked = s.ai && !!sample && !aiOff; $('ai').disabled = !sample || aiOff;
+    $('aiNote').textContent = $('ai').disabled ? 'この画面ではAIを使えないため、用意したセリフで話します。' : '話した内容と覚えたことをClaudeに送ります。あなたのClaudeの利用枠を使います。';
     $('log').replaceChildren(...[...s.log].reverse().map((e) => {
       const li = document.createElement('li'), tm = document.createElement('time'), d = new Date(e.t);
       tm.textContent = `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; li.append(tm, e.text); return li;
@@ -111,7 +141,7 @@
     $('air').onclick = () => { Core.air(s); puff(18, w * 0.72, h * 0.85); panel(); };
     $('clean').onclick = () => { Core.clean(s); pellets = []; puff(10, w * 0.4, h * 0.9); panel(); };
     $('heater').oninput = (e) => { s.heater = +e.target.value; panel(); };
-    $('talk').onsubmit = (e) => { e.preventDefault(); const v = $('say').value; if (!v.trim()) return; $('say').value = ''; say(Talk.reply(s, v)); look = null; };
+    $('talk').onsubmit = (e) => { e.preventDefault(); if (ctl) { stop(); return; } const v = $('say').value.trim(); if (!v) return; $('say').value = ''; look = null; converse(v); };
     cv.onpointerdown = (e) => {
       const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; look = { x, y, until: t + 4 };
       if (!s.alive || !s.stage) return;
@@ -123,9 +153,15 @@
     $('skip').onclick = () => { happen(Core.tick(s, 3, Date.now(), true)); panel(); save(); book(); };
     $('restart').onclick = () => {
       if (Date.now() > sureUntil) { sureUntil = Date.now() + 4000; $('restart').textContent = 'もう一度押すと消えます'; return; }
-      s = Core.fresh(Date.now()); Talk.reset(); pellets = []; $('heater').value = s.heater; $('bubble').hidden = true; panel(); save(); $('menu').close();
+      stop(); const ai = s.ai; s = Core.fresh(Date.now()); s.ai = ai; Talk.reset(); pellets = []; $('heater').value = s.heater; $('bubble').hidden = true; panel(); save(); $('menu').close();
+    };
+    $('ai').onchange = (e) => { s.ai = e.target.checked; save(); };
+    $('forget').onclick = () => {
+      if (Date.now() > forgetUntil) { forgetUntil = Date.now() + 4000; $('forget').textContent = 'もう一度押すと消えます'; return; }
+      stop(); AI.forget(s); Talk.reset(); save(); book();
     };
     addEventListener('pagehide', save);
+    window.claude?.use?.('sample').then((f) => { sample = f; if ($('menu').open) book(); }, () => {});
   };
   const hot = window.claude?.hot;
   if (hot?.ready) hot.ready(start); else start(hot?.data ?? {});

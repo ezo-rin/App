@@ -40,3 +40,20 @@ test('どんな入力にも返事をする', () => {
   const s = grown(3);
   for (const t of ['あ', '???', 'ラーメン食べたい', '😀', 'hello', '宇宙開発について', '元気？']) for (let i = 0; i < 40; i++) { const r = Talk.reply(s, t); assert.ok(typeof r === 'string' && r && !/undefined|null/.test(r), `${t}: ${r}`); }
 });
+const AI = require('../ai.js');
+test('AIの返答からセリフと記録を分ける。書きかけでも記録は見せない', () => {
+  const raw = 'タロウか。平凡だな。\n### {"mood":9,"facts":{"name":"タロウ","evil":"x","job":3},"notes":["猫を飼っている",5]}';
+  assert.equal(AI.speech(raw), 'タロウか。平凡だな。');
+  for (let i = 0; i <= raw.length; i++) assert.doesNotMatch(AI.speech(raw.slice(0, i)), /[#{]/);
+  const s = grown(2); AI.apply(s, AI.record(raw)); AI.apply(s, AI.record(raw));
+  assert.deepEqual(s.memory, { name: 'タロウ' }); assert.deepEqual(s.notes, ['猫を飼っている']); assert.equal(s.bond, 28);
+});
+test('記録が壊れていても無くても会話できる', () => {
+  for (const x of ['うん。', 'うん。\n### {bad', 'うん。\n### null', 'うん。\n###']) { assert.equal(AI.speech(x), 'うん。'); assert.deepEqual(AI.record(x), { mood: 0, facts: {}, notes: [] }); }
+});
+test('AIに渡す会話は利用者の発言で始まり終わり、記憶を含み、伸び続けない', () => {
+  const s = grown(2); s.notes = ['猫を飼っている'];
+  for (let i = 0; i < 100; i++) AI.remember(s, i % 2 === 0, 'あ'.repeat(900));
+  const m = AI.messages(s, 'やあ', 0);
+  assert.equal(m[0].role, 'user'); assert.equal(m.at(-1).role, 'user'); assert.match(m[0].content, /猫を飼っている/); assert.ok(JSON.stringify(m).length < 15000);
+});

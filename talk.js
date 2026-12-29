@@ -1,4 +1,4 @@
-// 用意したセリフによる会話。将来 AI に差し替えるときは reply() の中身だけを替える。
+// 用意したセリフによる会話。AI（ai.js）が使えないときと、稚魚や独り言に使う。
 if (typeof require !== "undefined") var Core = require("./core.js");
 var Talk = (() => {
   const recent = [];
@@ -80,13 +80,16 @@ var Talk = (() => {
     return ks.length ? (() => { const k = pick(ks); return RECALL[k](s.memory[k]); })() : null;
   };
 
+  const crisis = (input) => RULES[0][0].test(norm(input)) ? RULES[0][1][0] : null;
+  const count = (s) => { s.talks++; s.bond = Core.clamp(s.bond + 1, 0, 100); s.growth += 0.05; };
+
   const reply = (s, input) => {
     const t = norm(input);
     if (!t) return null;
-    if (RULES[0][0].test(t)) { pending = null; return RULES[0][1][0]; }
+    const c = crisis(t); if (c) { pending = null; return c; }
     if (!s.alive) return null;
     if (s.stage === 0) return '（卵が、かすかに動いた気がする）';
-    s.talks++; s.bond = Core.clamp(s.bond + 1, 0, 100); s.growth += 0.05;
+    count(s);
     if (s.stage === 1) {
       const w = t.match(/[ァ-ヶー]{2,}|[ぁ-ん]{2,}|[一-龠]{1,}/);
       return w && Math.random() < 0.65 ? `……${w[0].slice(0, 5)}？` : pick(LARVA);
@@ -143,6 +146,6 @@ var Talk = (() => {
   const poke = (s) => s.stage === 1 ? 'ぷっ。' : pick(['つつくな。インターホンじゃない。', 'そこ、顔。', '用があるなら口で言え。口、あるだろ。', 'やめろ。……もうちょい右。']);
   const full = (s) => s.stage === 1 ? 'いらない。' : pick(['もう食えない。残すと水が汚れるぞ。', '腹いっぱい。加減ってものを覚えろ。']);
 
-  return { reply, idle, back, grew, poke, full, tidy, reset: () => { pending = null; }, pend: (k) => { if (k !== undefined) pending = ASK[k] ? k : null; return pending; } };
+  return { reply, crisis, count, idle, back, grew, poke, full, tidy, reset: () => { pending = null; }, pend: (k) => { if (k !== undefined) pending = ASK[k] ? k : null; return pending; } };
 })();
 if (typeof module !== 'undefined') module.exports = Talk;
