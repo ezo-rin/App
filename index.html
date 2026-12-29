@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>水槽のジンメ</title>
+<meta name="claude:search" content="皮肉屋の人面魚を水槽で育てて会話する日本語の飼育ゲーム。水温、エサ、空気、水換えを世話しながら卵から成体まで育て、文字で話しかける。深い緑の水槽と朱色の操作盤の見た目。仮想ペット、育成シミュレーション、しゃべる魚。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Kiwi+Maru:wght@400;500&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="tank">
+  <canvas id="view" role="img" aria-label="水槽。タップすると、つついたり気を引いたりできます"></canvas>
+  <header><div><h1>水槽のジンメ</h1><p id="stage"></p></div><button id="menuBtn" type="button">日誌</button></header>
+  <p id="bubble" role="status" hidden></p>
+  <p id="hint"></p>
+</main>
+<section id="panel" aria-label="世話">
+  <div id="gauges"></div>
+  <div id="tools">
+    <button id="feed" type="button">エサ</button>
+    <button id="air" type="button">空気</button>
+    <button id="clean" type="button">水換え</button>
+    <label for="heater"><span>温度設定 <b id="set"></b></span><input id="heater" type="range" min="15" max="33" step="1"></label>
+  </div>
+  <form id="talk"><input id="say" type="text" maxlength="100" autocomplete="off" enterkeyhint="send" aria-label="話しかける" placeholder="話しかける"><button id="send">話す</button></form>
+</section>
+<dialog id="menu" aria-labelledby="menuT">
+  <h2 id="menuT">飼育日誌</h2>
+  <div id="facts"></div>
+  <ol id="log"></ol>
+  <p>放置中は時間がゆっくり進みます。記録はこのブラウザにだけ保存されます。</p>
+  <div class="row"><button id="skip" type="button">3分進める（試作用）</button><button id="restart" type="button">卵からやり直す</button><button id="close" type="button">閉じる</button></div>
+</dialog>
+<script src="core.js"></script>
+<script src="talk.js"></script>
+<script src="draw.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
