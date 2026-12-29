@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>水槽のジンメ</title>
-<meta name="claude:search" content="皮肉屋の人面魚を水槽で育てて会話する日本語の飼育ゲーム。水温、エサ、空気、水換えを世話しながら卵から成体まで育て、文字で話しかけるとClaudeがその場で考えて返事をし、話した内容を覚える。深い緑の水槽と朱色の操作盤の見た目。仮想ペット、育成シミュレーション、しゃべる魚。">
+<meta name="claude:search" content="皮肉屋の人面魚を水槽で育てて会話する日本語の飼育ゲーム。水温、エサ、空気、水換えを世話しながら卵から成体まで育て、文字で話しかけるとClaudeがその場で考えて声で返事をし、話した内容を覚える。深い緑の水槽と朱色の操作盤の見た目。仮想ペット、育成シミュレーション、しゃべる魚。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Kiwi+Maru:wght@400;500&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -11,7 +11,7 @@
 <body>
 <main id="tank">
   <canvas id="view" role="img" aria-label="水槽。タップすると、つついたり気を引いたりできます"></canvas>
-  <header><div><h1>水槽のジンメ</h1><p id="stage"></p></div><button id="menuBtn" type="button">日誌</button></header>
+  <header><div><h1>水槽のジンメ</h1><p id="stage"></p></div><div class="btns"><span id="sound" hidden></span><button id="voice" type="button">声 入</button><button id="menuBtn" type="button">日誌</button></div></header>
   <p id="bubble" role="status" hidden></p>
   <p id="hint"></p>
 </main>
@@ -39,6 +39,7 @@
 <script src="core.js"></script>
 <script src="talk.js"></script>
 <script src="ai.js"></script>
+<script src="voice.js"></script>
 <script src="draw.js"></script>
 <script src="main.js"></script>
 </body>

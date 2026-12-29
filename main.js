@@ -13,11 +13,26 @@
     $('bubble').textContent = text; $('bubble').hidden = false; $('bubble').scrollTop = 0;
     talkEnd = t + Math.min(6, text.length * 0.09); hideAt = t + Math.max(5, text.length * 0.22); nextIdle = t + 25 + Math.random() * 20;
   };
-  const stream = (text) => { $('bubble').textContent = text; $('bubble').hidden = false; talkEnd = t + 0.7; hideAt = Infinity; };
+  // 話しかけられたときの返事だけ声に出す。独り言や、つつかれた文句は文字のまま。
+  const voiced = () => s.voice && Voice.available();
+  const answer = async (text) => {
+    if (!text) return;
+    say(text); if (!voiced()) return;
+    const until = talkEnd - t; talkEnd = 0;
+    const r = await Voice.speak(text);
+    if (r === true) { hideAt = Math.max(hideAt, t + 2.5); return; }
+    if ($('bubble').textContent === text) talkEnd = t + until;
+    if (r === 'no_gesture') { s.voice = false; voiceBtn(); tell('声が止まっています。「声 切」を押すと、また話します。'); }
+  };
+  const voiceBtn = () => {
+    const on = Voice.available(), b = $('voice'); b.hidden = Voice.owned(); $('sound').hidden = !Voice.owned();
+    b.disabled = !on; b.textContent = !on ? '声 なし' : Voice.speaking() ? '止める' : s.voice ? '声 入' : '声 切';
+  };
+  const stream = (text) => { $('bubble').textContent = text; $('bubble').hidden = false; if (!voiced()) talkEnd = t + 0.7; hideAt = Infinity; };
   const tell = (text) => { notice = text; noticeUntil = t + 9; panel(); };
   const canAsk = () => !!sample && !aiOff && s.ai && s.alive && s.stage >= 2;
   const stop = () => { ctl?.abort(); };
-  const scripted = (text) => { const r = Talk.reply(s, text); if (!r) return; if (s.stage >= 2) { AI.remember(s, true, text); AI.remember(s, false, r); } say(r); };
+  const scripted = (text) => { const r = Talk.reply(s, text); if (!r) return; if (s.stage >= 2) { AI.remember(s, true, text); AI.remember(s, false, r); } answer(r); };
   const converse = async (text) => {
     if (Talk.crisis(text) || !canAsk()) { scripted(text); return; }
     const me = s, my = ctl = new AbortController();
@@ -29,12 +44,12 @@
       if (s !== me) return;
       const line = AI.speech(raw); if (!line) throw { code: 'empty_completion' };
       Talk.count(me); Talk.reset(); AI.apply(me, AI.record(raw)); AI.remember(me, true, text); AI.remember(me, false, line);
-      say(line); save();
+      answer(line); save();
     } catch (e) {
       if (s !== me) return;
       if (e?.code === 'cancelled') { $('bubble').hidden = true; hideAt = 0; if (s.alive && !$('say').value) $('say').value = text; return; }
       const f = AI.failure(e?.code); if (f.off) aiOff = true;
-      if (f.line) say(f.line); else scripted(text);
+      if (f.line) answer(f.line); else scripted(text);
       if (f.note) tell(f.note);
     } finally { if (ctl === my) { ctl = null; $('send').textContent = '話す'; nextIdle = t + 30; } }
   };
@@ -59,7 +74,7 @@
   };
   const happen = (events) => {
     if (events.includes('grow')) { puff(24, p.x, p.y); say(Talk.grew(s)); save(); }
-    if (events.includes('dead')) { stop(); $('bubble').hidden = true; save(); }
+    if (events.includes('dead')) { stop(); Voice.stop(); $('bubble').hidden = true; save(); }
   };
 
   const resize = () => {
@@ -97,6 +112,7 @@
     });
     if (Math.random() < dt * 0.8) puff(1, w * 0.72, h * 0.9);
     bubbles = bubbles.filter((b) => { b.y -= (35 + b.r * 7) * dt; b.x += Math.sin(t * 3 + b.k) * 12 * dt; return b.y > -10; });
+    if (Voice.speaking()) { talkEnd = t + 0.15; hideAt = Math.max(hideAt, t + 2.5); nextIdle = Math.max(nextIdle, t + 20); }
     if (t > hideAt) $('bubble').hidden = true;
     if (t > nextIdle) { nextIdle = t + 30; if (!ctl && !$('say').value) { const v = Talk.idle(s, new Date().getHours()); if (v && s.stage >= 2) AI.remember(s, false, v); say(v); } }
     if (t > blinkAt + 0.14) blinkAt = t + 2 + Math.random() * 4;
@@ -141,7 +157,7 @@
     $('air').onclick = () => { Core.air(s); puff(18, w * 0.72, h * 0.85); panel(); };
     $('clean').onclick = () => { Core.clean(s); pellets = []; puff(10, w * 0.4, h * 0.9); panel(); };
     $('heater').oninput = (e) => { s.heater = +e.target.value; panel(); };
-    $('talk').onsubmit = (e) => { e.preventDefault(); if (ctl) { stop(); return; } const v = $('say').value.trim(); if (!v) return; $('say').value = ''; look = null; converse(v); };
+    $('talk').onsubmit = (e) => { e.preventDefault(); if (ctl) { stop(); return; } const v = $('say').value.trim(); if (!v) return; $('say').value = ''; look = null; Voice.stop(); if (s.voice) Voice.unlock(); converse(v); };
     cv.onpointerdown = (e) => {
       const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; look = { x, y, until: t + 4 };
       if (!s.alive || !s.stage) return;
@@ -153,14 +169,22 @@
     $('skip').onclick = () => { happen(Core.tick(s, 3, Date.now(), true)); panel(); save(); book(); };
     $('restart').onclick = () => {
       if (Date.now() > sureUntil) { sureUntil = Date.now() + 4000; $('restart').textContent = 'もう一度押すと消えます'; return; }
-      stop(); const ai = s.ai; s = Core.fresh(Date.now()); s.ai = ai; Talk.reset(); pellets = []; $('heater').value = s.heater; $('bubble').hidden = true; panel(); save(); $('menu').close();
+      stop(); Voice.stop(); const { ai, voice } = s; s = Core.fresh(Date.now()); Object.assign(s, { ai, voice }); Talk.reset(); pellets = []; $('heater').value = s.heater; $('bubble').hidden = true; panel(); save(); $('menu').close();
     };
     $('ai').onchange = (e) => { s.ai = e.target.checked; save(); };
     $('forget').onclick = () => {
       if (Date.now() > forgetUntil) { forgetUntil = Date.now() + 4000; $('forget').textContent = 'もう一度押すと消えます'; return; }
       stop(); AI.forget(s); Talk.reset(); save(); book();
     };
-    addEventListener('pagehide', save);
+    $('voice').onclick = () => {
+      if (Voice.speaking()) { Voice.stop(); return; }
+      s.voice = !s.voice; save(); voiceBtn();
+      if (s.voice && s.alive && s.stage >= 2) answer('あー、あー。聞こえるか。');
+    };
+    Voice.init($('sound'), voiceBtn); voiceBtn();
+    if (typeof speechSynthesis !== 'undefined') speechSynthesis.addEventListener?.('voiceschanged', voiceBtn);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { Voice.stop(); save(); } });
+    addEventListener('pagehide', () => { Voice.stop(); save(); });
     window.claude?.use?.('sample').then((f) => { sample = f; if ($('menu').open) book(); }, () => {});
   };
   const hot = window.claude?.hot;
