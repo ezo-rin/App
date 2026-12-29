@@ -49,11 +49,21 @@ test('AIの返答からセリフと記録を分ける。書きかけでも記録
   assert.deepEqual(s.memory, { name: 'タロウ' }); assert.deepEqual(s.notes, ['猫を飼っている']); assert.equal(s.bond, 28);
 });
 test('記録が壊れていても無くても会話できる', () => {
-  for (const x of ['うん。', 'うん。\n### {bad', 'うん。\n### null', 'うん。\n###']) { assert.equal(AI.speech(x), 'うん。'); assert.deepEqual(AI.record(x), { mood: 0, facts: {}, notes: [] }); }
+  for (const x of ['うん。', 'うん。\n### {bad', 'うん。\n### null', 'うん。\n###']) { assert.equal(AI.speech(x), 'うん。'); assert.deepEqual(AI.record(x), { yomi: '', mood: 0, facts: {}, notes: [] }); }
 });
 test('AIに渡す会話は利用者の発言で始まり終わり、記憶を含み、伸び続けない', () => {
   const s = grown(2); s.notes = ['猫を飼っている'];
   for (let i = 0; i < 100; i++) AI.remember(s, i % 2 === 0, 'あ'.repeat(900));
   const m = AI.messages(s, 'やあ', 0);
   assert.equal(m[0].role, 'user'); assert.equal(m.at(-1).role, 'user'); assert.match(m[0].content, /猫を飼っている/); assert.ok(JSON.stringify(m).length < 15000);
+});
+const Synth = require('../synth.js'), YOMI = require('../yomi.js');
+test('用意したセリフの漢字はすべて読める', () => {
+  const src = require('node:fs').readFileSync(require.resolve('../talk.js'), 'utf8').split('\n').filter((l) => !/^ *\/\//.test(l)).join('\n');
+  for (const [, x] of src.matchAll(/'([^'\n]*[。？…][^'\n]*)'/g)) { const y = x.normalize('NFKC').replace(new RegExp(Object.keys(YOMI).sort((a, b) => b.length - a.length).join('|'), 'g'), ''); assert.doesNotMatch(y, /[一-龠]/, x); }
+});
+test('声は音割れせず、下がり目で低くなり、変な読みは使わない', () => {
+  for (const o of Object.values(Synth.STYLES)) for (const t of ['さむ\'いんだよ。', 'っー、', '', 'きゃっちょー？ んん']) { const x = Synth.render(t, o); assert.ok(x.every((v) => Number.isFinite(v) && Math.abs(v) < 0.95)); }
+  const m = Synth.parse("さむ'い"); assert.ok(m[1].hi > m[2].hi);
+  assert.ok(Synth.usable('さかなわ さむい。', '魚は寒い。')); assert.ok(!Synth.usable('魚は', '魚は寒い。')); assert.ok(!Synth.usable('さ', '魚は寒いんだよ。'));
 });

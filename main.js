@@ -16,11 +16,11 @@
   // 話しかけられたときの返事だけ声に出す。独り言や、つつかれた文句は文字のまま。
   const voiced = () => s.voice && Voice.available();
   let voiceTold = false;
-  const answer = async (text) => {
+  const answer = async (text, yomi) => {
     if (!text) return;
     say(text); if (!voiced()) return;
     const left = talkEnd - t; talkEnd = 0;
-    const r = await Voice.speak(text);
+    const r = await Voice.speak(text, yomi);
     if (r === true) { hideAt = Math.max(hideAt, t + 2.5); return; }
     if ($('bubble').textContent === text) talkEnd = t + left;
     if (r === 'sound_off') tell('右上の音のボタンを押すと、声が出ます。');
@@ -52,8 +52,8 @@
       });
       if (s !== me) return;
       const line = AI.speech(raw); if (!line) throw { code: 'empty_completion' };
-      Talk.count(me); Talk.reset(); AI.apply(me, AI.record(raw)); AI.remember(me, true, text); AI.remember(me, false, line);
-      answer(line); save();
+      const rec = AI.record(raw); Talk.count(me); Talk.reset(); AI.apply(me, rec); AI.remember(me, true, text); AI.remember(me, false, line);
+      answer(line, rec.yomi); save();
     } catch (e) {
       if (s !== me) return;
       if (e?.code === 'cancelled') { $('bubble').hidden = true; hideAt = 0; if (s.alive && !$('say').value) $('say').value = text; return; }
@@ -132,7 +132,7 @@
     Draw.beast(c, s, p, mt, {
       lx: Core.clamp((eye.x - mx) / 160, -1, 1), ly: Core.clamp((eye.y - my) / 160, -1, 1), move: s.alive ? move : 0,
       blink: !s.alive || t > blinkAt, lid: tr ? 0.5 : 0.38 - s.bond / 100 * 0.2, brow: tr ? 0.02 : 0.1 - s.bond / 1000,
-      mouth: t < talkEnd ? 0.35 + 0.65 * Math.abs(Math.sin(t * 11) * Math.sin(t * 4.3)) : 0, sick: s.health < 35,
+      mouth: Voice.level() !== null ? Voice.level() : t < talkEnd ? 0.35 + 0.65 * Math.abs(Math.sin(t * 11) * Math.sin(t * 4.3)) : 0, sick: s.health < 35,
     });
     for (const f of pellets) { Draw.oval(c, f.x, f.y, 5, 4, '#5a2a14'); Draw.oval(c, f.x - 1, f.y - 1.5, 2.5, 1.5, '#c9824a'); }
     for (const b of bubbles) { Draw.oval(c, b.x, b.y, b.r, b.r, '#d9fff033'); c.lineWidth = 1.2; c.strokeStyle = '#e9fff5aa'; c.stroke(); Draw.oval(c, b.x - b.r * 0.35, b.y - b.r * 0.35, b.r * 0.22, b.r * 0.22, '#fff'); }
@@ -141,6 +141,7 @@
     requestAnimationFrame(frame);
   };
 
+  const styles = () => { for (const e of $('styles').querySelectorAll('input')) { e.checked = e.value === s.style; e.disabled = !Voice.usable(e.value); } };
   const book = () => {
     const m = s.memory, known = Object.keys(AI.KEYS).filter((k) => m[k]).map((k) => `${AI.KEYS[k]}は「${m[k]}」`).concat(s.notes);
     $('facts').textContent = `話した回数 ${s.talks}回、食べた粒 ${s.meals}個。` + (known.length ? 'あなたについて覚えていること：' : 'あなたのことは、まだ何も覚えていない。');
@@ -152,7 +153,7 @@
       const li = document.createElement('li'), tm = document.createElement('time'), d = new Date(e.t);
       tm.textContent = `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; li.append(tm, e.text); return li;
     }));
-    $('skip').disabled = !s.alive; $('restart').textContent = '卵からやり直す'; sureUntil = 0;
+    $('skip').disabled = !s.alive; $('restart').textContent = '卵からやり直す'; sureUntil = 0; styles();
   };
 
   const start = (hot) => {
@@ -178,7 +179,7 @@
     $('skip').onclick = () => { happen(Core.tick(s, 3, Date.now(), true)); panel(); save(); book(); };
     $('restart').onclick = () => {
       if (Date.now() > sureUntil) { sureUntil = Date.now() + 4000; $('restart').textContent = 'もう一度押すと消えます'; return; }
-      stop(); Voice.stop(); const { ai, voice } = s; s = Core.fresh(Date.now()); Object.assign(s, { ai, voice }); Talk.reset(); pellets = []; $('heater').value = s.heater; $('bubble').hidden = true; panel(); save(); $('menu').close();
+      stop(); Voice.stop(); const { ai, voice, style } = s; s = Core.fresh(Date.now()); Object.assign(s, { ai, voice, style }); Talk.reset(); pellets = []; $('heater').value = s.heater; $('bubble').hidden = true; panel(); save(); $('menu').close();
     };
     $('ai').onchange = (e) => { s.ai = e.target.checked; save(); };
     $('forget').onclick = () => {
@@ -187,10 +188,12 @@
     };
     $('voice').onclick = () => {
       if (Voice.speaking()) { Voice.stop(); return; }
-      s.voice = !s.voice; save(); voiceBtn();
+      s.voice = !s.voice; save(); voiceBtn(); if (s.voice) Voice.unlock();
       if (s.voice && s.alive && s.stage >= 2) answer('あー、あー。聞こえるか。');
     };
-    Voice.init($('sound'), voiceBtn); voiceBtn();
+    $('styles').insertAdjacentHTML('beforeend', Voice.LIST.map(([k, n, d]) => `<label for="st-${k}"><input type="radio" name="style" id="st-${k}" value="${k}"><span>${n}<small>${d}</small></span></label>`).join(''));
+    $('styles').onclick = (e) => { if (e.target.name !== 'style') return; s.style = e.target.value; s.voice = true; Voice.choose(s.style); Voice.unlock(); save(); Voice.speak('おまえ、今日も来たのか。……暇だな。', "おまえ、 きょ'おも きたのか。……ひまだな'。"); };
+    Voice.choose(s.style); Voice.init($('sound'), () => { voiceBtn(); styles(); }); voiceBtn();
     if (typeof speechSynthesis !== 'undefined') speechSynthesis.addEventListener?.('voiceschanged', voiceBtn);
     document.addEventListener('visibilitychange', () => { if (document.hidden) { Voice.stop(); save(); } });
     addEventListener('pagehide', () => { Voice.stop(); save(); });

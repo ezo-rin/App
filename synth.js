@@ -1,0 +1,156 @@
+// ジンメの声を波形から作る（フォルマント合成）。録音素材も外部サービスも使わない。
+// 入力は「発音どおりのかな」。空白＝文節の切れ目、' ＝その直後で声が下がる印。
+var Synth = (() => {
+  const RATE = 24000, HOP = 120;                      // 5ミリ秒ごとに声道の形を決める
+  const V = { a: [760, 1180, 2500], i: [300, 2150, 2900], u: [340, 1200, 2300], e: [490, 1800, 2500], o: [480, 840, 2450] };
+  const rows = {
+    '': 'あいうえお', k: 'かきくけこ', s: 'さ すせそ', t: 'た  てと', n: 'なにぬねの', h: 'は  へほ', m: 'まみむめも', r: 'らりるれろ',
+    g: 'がぎぐげご', z: 'ざ ずぜぞ', d: 'だ  でど', b: 'ばびぶべぼ', p: 'ぱぴぷぺぽ', y: 'や ゆ よ', w: 'わ    ',
+  };
+  const KANA = { し: ['sh', 'i'], ち: ['ch', 'i'], つ: ['ts', 'u'], ひ: ['hy', 'i'], ふ: ['f', 'u'], じ: ['j', 'i'], ぢ: ['j', 'i'], づ: ['z', 'u'], を: ['', 'o'], ゔ: ['b', 'u'], ぁ: ['', 'a'], ぃ: ['', 'i'], ぅ: ['', 'u'], ぇ: ['', 'e'], ぉ: ['', 'o'] };
+  for (const [c, r] of Object.entries(rows)) [...r].forEach((k, i) => { if (k !== ' ') KANA[k] = [c, 'aiueo'[i]]; });
+  // [閉鎖ms, 閉鎖中の声, 摩擦ms, 摩擦の強さ, 摩擦の高さHz, 摩擦中の声, 渡りms, F2の出発点(0=母音のまま)]
+  const C = {
+    k: [48, 0, 24, 0.5, 0, 0, 30, 0], t: [45, 0, 14, 0.6, 4200, 0, 32, 1700], p: [52, 0, 10, 0.4, 900, 0, 32, 850], s: [0, 0, 88, 0.42, 6000, 0, 32, 1650],
+    sh: [0, 0, 90, 0.6, 3100, 0, 32, 2000], ch: [38, 0, 52, 0.6, 3300, 0, 30, 2000], ts: [36, 0, 52, 0.45, 6000, 0, 30, 1650], h: [0, 0, 55, 0.35, -1, 0, 22, 0],
+    hy: [0, 0, 70, 0.4, 3300, 0, 26, 2200], f: [0, 0, 62, 0.22, 1500, 0, 30, 900], g: [36, 0.3, 12, 0.25, 0, 0.4, 30, 0], d: [34, 0.3, 8, 0.3, 4000, 0.4, 32, 1700],
+    b: [40, 0.3, 6, 0.15, 900, 0.4, 32, 850], z: [14, 0.3, 54, 0.26, 5600, 0.45, 32, 1650], j: [18, 0.3, 46, 0.34, 3100, 0.45, 30, 2000],
+  };
+  const SOFT = { n: [55, 1650, 270], m: [58, 950, 270], r: [24, 1450, 330], y: [48, 2150, 300], w: [48, 750, 330] };
+  const DULL = new Set(['k', 's', 't', 'p', 'h', 'sh', 'ch', 'ts', 'hy', 'f']);
+
+  // かな → 拍の列。hi は声の高さの山（0〜1）
+  const parse = (text) => {
+    const t = text.normalize('NFKC').replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 96)).replace(/[’`´]/g, "'");
+    const out = []; let phrase = [], drop = -1;
+    const close = (q) => {
+      phrase.forEach((m, i) => { m.hi = drop >= 0 ? (i <= drop && (i > 0 || drop === 0) ? 1 : i > drop ? 0.12 : 0.4) : i === 0 ? 0.4 : 0.85 - i * 0.03; });
+      if (q && phrase.length) phrase.at(-1).ask = true;
+      phrase = []; drop = -1;
+    };
+    for (const ch of t) {
+      const last = phrase.at(-1);
+      if (ch === "'") { if (phrase.length && drop < 0) drop = phrase.length - 1; continue; }
+      if ('ゃゅょ'.includes(ch) && last) { if (last.v === 'i') { last.v = { ゃ: 'a', ゅ: 'u', ょ: 'o' }[ch]; last.glide = !['sh', 'ch', 'j'].includes(last.c); } continue; }
+      if ('ぁぃぅぇぉ'.includes(ch) && last && /[フふてでうヴゔつ]/.test(last.k)) { last.v = KANA[ch][1]; if (last.k === 'う') last.c = 'w'; continue; }
+      let m = null;
+      if (ch === 'ー' || ch === '〜' || ch === '~') { if (last?.v) m = { c: '', v: last.v, k: ch }; }
+      else if (ch === 'っ') m = { stop: true, k: ch };
+      else if (ch === 'ん') m = { nasal: true, k: ch };
+      else if (KANA[ch]) m = { c: KANA[ch][0], v: KANA[ch][1], k: ch };
+      if (m) { phrase.push(m); out.push(m); continue; }
+      if (/[。、,.!?…・\n]/.test(ch)) {
+        close(ch === '?'); const ms = /[、,・]/.test(ch) ? 190 : ch === '…' ? 260 : 400, p = out.at(-1);
+        if (p?.pause) p.pause = Math.min(900, Math.max(p.pause, ms) + (ch === '…' ? 160 : 0)); else if (p) out.push({ pause: ms });
+      } else if (/\s/.test(ch)) close(false);
+    }
+    close(false);
+    while (out.at(-1)?.pause) out.pop();
+    out.forEach((m, i) => {
+      const n = out[i + 1], next = !n || n.pause ? 'end' : n.stop ? 'dull' : DULL.has(n.c) ? 'dull' : '';
+      m.mute = DULL.has(m.c) && (m.v === 'i' || m.v === 'u') && !m.glide && (next === 'dull' || (next === 'end' && m.k === 'す'));   // 無声化
+      if (!n || n.pause) m.last = true;
+    });
+    return out;
+  };
+
+  // 拍の列 → 5ミリ秒ごとの設定
+  const frames = (ms, o) => {
+    const F = [], slow = o.slow, q = o.tract; let since = 0, at = null;
+    const add = (dur, p) => { const n = Math.max(1, Math.round(dur * slow / 5)); for (let i = 0; i < n; i++) F.push(p((i + 0.5) / n)); };
+    const mix = (a, b, k) => a.map((x, i) => x + (b[i] - x) * k);
+    for (const m of ms) {
+      if (!m.pause && !at) at = m.v ? V[m.v] : V.u;               // 休みのあとは、前の母音を引きずらない
+      const down = Math.max(0.72, 1 - since * 0.011), top = down * (0.86 + 0.34 * (m.hi ?? 0.5)); since++;
+      const f0 = (k) => o.f0 * (top + (m.ask ? 0.5 * k * k : m.last ? -0.13 * k : 0));
+      const base = { av: 0, ah: 0, af: 0, ff: 3000, f: at || V.u, nas: 0 };
+      if (m.pause) { add(m.pause * 0.9, () => ({ ...base, f0: o.f0 * 0.8 })); since = 0; at = null; continue; }
+      if (m.stop) { add(105, () => ({ ...base, f0: f0(0) })); continue; }
+      if (m.nasal) { const from = at, to = [270, 1250, 2300]; add(115, (k) => ({ ...base, f: mix(from, to, Math.min(1, k * 3)), f0: f0(k), av: m.last ? 0.62 * (1 - k * 0.7) : 0.62, nas: 1 })); at = to; continue; }
+      const v = V[m.v], c = C[m.c], s = SOFT[m.c]; let start = v, glide = 0;
+      if (c) {
+        const [cl, cv, fr, fa, ff, fv, gl, f2] = c, from = at;
+        start = m.glide ? [300, 2150, 2700] : [c[0] ? 280 : (v[0] + 300) / 2, f2 || v[1], v[2]]; glide = m.glide ? 60 : gl;
+        if (cl) add(cl, (k) => ({ ...base, f: mix(from, start, k), f0: f0(0) * 0.96, av: cv }));
+        const hz = ff > 0 ? ff : ff < 0 ? 0 : Math.max(1100, v[1] * 1.05);
+        add(fr, (k) => ({ ...base, f: hz ? start : v, f0: f0(0) * 0.97, av: fv, af: hz ? fa * Math.min(1, k * 4, (1 - k) * 5 + 0.3) : 0, ff: hz, ah: hz ? 0 : fa }));
+        if (DULL.has(m.c) && m.c !== 'h' && c[0]) add(9, () => ({ ...base, f: start, f0: f0(0), ah: 0.25 }));
+      } else if (s) {
+        start = [s[2], s[1], 2350]; glide = m.glide ? 60 : 34; const from = at, nas = m.c === 'n' || m.c === 'm' ? 1 : 0;
+        add(s[0], (k) => ({ ...base, f: mix(from, start, Math.min(1, k * 2)), f0: f0(0), av: nas ? 0.55 : m.c === 'r' ? 0.45 : 0.8, nas }));
+        if (m.glide) start = [300, 2150, 2700];
+      } else { start = at; glide = 38; }
+      if (m.mute) { add(38, (k) => ({ ...base, f: v, f0: f0(0), ah: 0.12 * (1 - k) })); at = v; continue; }
+      const dur = (c || s ? 88 : 125) * (m.last ? 1.75 : 1), g = Math.min(0.75, glide / dur);
+      add(dur, (k) => {
+        const e = g ? Math.min(1, k / g) : 1, ease = e * e * (3 - 2 * e);
+        return { ...base, f: mix(start, v, ease), f0: f0(k), av: m.last ? Math.min(1, (1 - k) * 2.6) : 1, ah: m.last ? 0.1 + k * 0.12 : 0.05 };
+      });
+      at = v;
+    }
+    for (const f of F) f.f = f.f.map((x) => x * q);
+    return F;
+  };
+
+  const render = (kana, o) => {
+    const F = frames(parse(kana), o), n = F.length * HOP + RATE * 0.25 | 0, out = new Float32Array(n);
+    let seed = 7; const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x3fffffff - 1;
+    const reso = () => ({ y1: 0, y2: 0, a: 0, b: 0, c: 0 });
+    const tune = (r, f, bw) => { const e = Math.exp(-Math.PI * bw / RATE); r.c = -e * e; r.b = 2 * e * Math.cos(2 * Math.PI * Math.min(f, RATE * 0.46) / RATE); r.a = 1 - r.b - r.c; };
+    const run = (r, x) => { const y = r.a * x + r.b * r.y1 + r.c * r.y2; r.y2 = r.y1; r.y1 = y; return y; };
+    const R = [reso(), reso(), reso(), reso(), reso()], N = reso();
+    let ph = 0, amp = 1, jit = 1, pulse = 0, cur = { av: 0, ah: 0, af: 0 }, f0 = o.f0, prev = 0;
+    for (let i = 0; i < F.length * HOP; i++) {
+      const p = F[i / HOP | 0];
+      if (i % HOP === 0) {
+        const t = i / RATE, w = 1 + o.wobble * Math.sin(t * 27) ;      // 水中のゆらぎ
+        const b = p.nas ? 1.7 : 1;
+        tune(R[0], p.f[0] * w, 75 * b); tune(R[1], p.f[1] * w, 100 * b); tune(R[2], p.f[2], 150 * b); tune(R[3], 3400 * o.tract, 240); tune(R[4], 4300 * o.tract, 320);
+        const hz = Math.max(500, p.ff); tune(N, hz, hz * 0.32);
+      }
+      const k = 0.012; cur.av += (p.av - cur.av) * k; cur.ah += (p.ah - cur.ah) * k; cur.af += (p.af - cur.af) * k * 2.5; f0 += (p.f0 - f0) * 0.0012;
+      ph += f0 * jit / RATE;
+      if (ph >= 1) { ph -= 1; jit = 1 + rnd() * o.rough; amp = 1 + rnd() * o.rough * 4; pulse ^= 1; if (pulse && o.creak) amp *= 1 - o.creak; }
+      // 声帯のひと開き。ゆっくり開いて急に閉じる
+      const open = 0.62, g = ph < open * 0.7 ? 0.5 - 0.5 * Math.cos(Math.PI * ph / (open * 0.7)) : ph < open ? Math.cos(Math.PI / 2 * (ph - open * 0.7) / (open * 0.3)) : 0;
+      const d = (g - prev) * 9; prev = g;
+      const noise = rnd();
+      let x = d * amp * cur.av + noise * (cur.ah + o.breath * cur.av * (0.4 + g)) * 0.55;
+      for (const r of R) x = run(r, x);
+      out[i] = x + run(N, noise * cur.af) * 1.1;
+    }
+    // こもり・水槽の響き・音量そろえ
+    let lp = 0, dc = 0, peak = 0; const d1 = RATE * 0.023 | 0, d2 = RATE * 0.041 | 0, c = Math.min(0.95, 1 - Math.exp(-2 * Math.PI * o.dark / RATE));
+    for (let i = 0; i < n; i++) { lp += c * (out[i] - lp); dc += 0.004 * (lp - dc); out[i] = lp - dc; }
+    for (let i = d2; i < n; i++) out[i] += o.tank * (0.55 * out[i - d1] + 0.4 * out[i - d2]);
+    for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(out[i]));
+    if (peak > 0) for (let i = 0; i < n; i++) out[i] = Math.tanh(out[i] / peak * 1.7) * 0.85;
+    return out;
+  };
+
+  const STYLES = {
+    oyaji: { f0: 98, tract: 0.93, slow: 1.12, rough: 0.022, creak: 0.16, breath: 0.09, wobble: 0.012, dark: 5200, tank: 0.2 },
+    kobito: { f0: 205, tract: 1.2, slow: 0.95, rough: 0.012, creak: 0, breath: 0.05, wobble: 0.02, dark: 7000, tank: 0.22 },
+  };
+
+  // 読みが付いていない文を、用意した辞書でかなに直す。知らない漢字は2拍のつぶやきで埋める
+  const kana = (text, dict = {}) => {
+    const max = Math.max(1, ...Object.keys(dict).map((k) => k.length)), t = text.normalize('NFKC'); let r = '';
+    for (let i = 0; i < t.length;) {
+      let hit = 0;
+      for (let l = Math.min(max, t.length - i); l > 0; l--) if (Object.hasOwn(dict, t.slice(i, i + l))) { r += (r && !/\s$/.test(r) && !/[ぁ-ん]$/.test(r) ? '' : ' ') + dict[t.slice(i, i + l)]; hit = l; break; }
+      if (hit) { i += hit; if (t[i] === 'は' && !/[ぁ-ん]/.test(t[i + 1] || '、')) { r += 'わ '; i++; } continue; }
+      const c = t[i++];
+      if (/[0-9]/.test(c)) r += ['ぜろ', 'いち', 'に', 'さん', 'よん', 'ご', 'ろく', 'なな', 'はち', 'きゅう'][c];
+      else if (/[一-龠々a-zA-Z]/.test(c)) { const n = c.charCodeAt(0); r += 'かさたなまら'[n % 6] + 'いうくんつり'[(n >> 3) % 6]; }
+      else if (c === 'は' && t[i] === '、') r += 'わ';
+      else if (c === '-') r += '、'; else r += c;
+    }
+    return r;
+  };
+  // Claude が付けた読みを使ってよいか
+  const usable = (yomi, text) => typeof yomi === 'string' && yomi.length <= 600 && !/[一-龠a-zA-Z0-9]/.test(yomi) && (yomi.match(/[ぁ-んァ-ヶー]/g) || []).length >= text.length * 0.6;
+
+  return { RATE, STYLES, parse, render, kana, usable };
+})();
+if (typeof module !== 'undefined') module.exports = Synth;

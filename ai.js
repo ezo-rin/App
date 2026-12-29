@@ -40,7 +40,8 @@ var AI = (() => {
 ${facts.length ? facts.join('\n') : '- まだ何も知らない'}`;
   };
   const TAIL = `（ゲームの記録用：セリフを書いたあと、改行して最後の1行に、次の形の記録だけを必ず付ける。飼い主には見えない。
-### {"mood":0,"facts":{},"notes":[]}
+### {"yomi":"","mood":0,"facts":{},"notes":[]}
+yomi は書いたセリフ全文の読み。声に出すとおりのひらがなだけにし、漢字・数字・英字は使わない。助詞の「は」「へ」「を」は「わ」「え」「お」、のばす音は「ー」（例：きょー、こーこー）。文節ごとに半角スペースで区切り、共通語のアクセントで声が下がる直前の文字のあとに ' を付ける（下がらない文節には付けない）。句読点と「…」はセリフのまま残す。例：「魚は寒いんだよ。」→「さかなわ さむ'いんだよ。」
 mood は今の発言でなつき度がどう動くか、-4〜4の整数。facts は飼い主が自分について今はっきり言ったことだけ。使えるキーは name, job, food, fun, worry で、値は24字以内の短い語句。notes はそれ以外で長く覚えておきたい飼い主の話や、二人の賭け・宿題を、日付なしで、40字以内の文で最大2個。推測や、もう覚えていることは書かない。なければ空のまま）`;
 
   const messages = (s, text, now) => [
@@ -52,10 +53,11 @@ mood は今の発言でなつき度がどう動くか、-4〜4の整数。facts 
   // 書きかけの文字列にも使えるよう、記録行は現れた時点で隠す
   const speech = (raw) => raw.split(/\n\s*#|###/)[0].trim().replace(/^「([^「」]*)」$/, '$1');
   const record = (raw) => {
-    const i = raw.lastIndexOf('###'), out = { mood: 0, facts: {}, notes: [] };
+    const i = raw.lastIndexOf('###'), out = { yomi: '', mood: 0, facts: {}, notes: [] };
     if (i < 0) return out;
     try {
       const m = raw.slice(i), j = JSON.parse(m.slice(m.indexOf('{'), m.lastIndexOf('}') + 1));
+      if (typeof j.yomi === 'string') out.yomi = j.yomi;
       if (Number.isFinite(j.mood)) out.mood = Core.clamp(j.mood, -4, 4);
       for (const k of Object.keys(KEYS)) if (typeof j.facts?.[k] === 'string' && j.facts[k].trim()) out.facts[k] = j.facts[k].trim().slice(0, 24);
       if (Array.isArray(j.notes)) out.notes = j.notes.filter((n) => typeof n === 'string' && n.trim()).slice(0, 2).map((n) => n.trim().slice(0, 60));

@@ -5,7 +5,9 @@
 - `core.js` 飼育と成長のルール（数値の調整はここ）
 - `ai.js` 生成AI（Claude）との会話。性格や話し方の指示はここ
 - `talk.js` 用意したセリフ。AI が使えないときと、稚魚・独り言に使う
-- `voice.js` 返事の声。Claude の音声、なければ端末の日本語音声
+- `voice.js` 返事の声の切り替えと再生
+- `synth.js` ジンメの声の合成（高さ・声の太さ・だるさなどは `STYLES`）
+- `yomi.js` 用意したセリフの読み
 - `draw.js` 水槽と生き物の描画
 - `main.js` 画面と操作、保存（localStorage）
 

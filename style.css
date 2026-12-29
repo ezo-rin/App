@@ -48,3 +48,10 @@ h3{font-size:16px;margin:18px 0 0}
 #aiRow{display:flex;gap:12px;align-items:flex-start;margin-top:18px;cursor:pointer}
 #ai{flex:none;width:24px;height:24px;margin:0;accent-color:var(--red)}
 #aiRow small{display:block;font-size:14px;color:#7a3a28}
+#styles{border:0;padding:0;margin:18px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#styles legend{padding:0;margin-bottom:8px}
+#styles label{display:flex;gap:10px;align-items:center;min-height:56px;padding:8px 12px;border:2px solid #2a100b33;border-radius:12px;cursor:pointer;line-height:1.3}
+#styles label:has(:checked){border-color:var(--red);background:#ffe0a0}
+#styles label:has(:disabled){opacity:.5;cursor:default}
+#styles input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--red)}
+#styles small{display:block;font-size:13px}
