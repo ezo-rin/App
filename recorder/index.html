@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>ジンメの声を録る</title>
+<meta name="claude:search" content="人面魚ゲームの声にする音を集める日本語の録音ページ。ボイスメモの音声ファイルを入れると1音ずつ自動で切り分け、五十音の表に保存する。マイクで直接録ることもでき、集めた音をつなげて試しにしゃべらせられる。朱色と深緑の画面。音声収集、ボイスサンプル、録音ツール。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Kiwi+Maru:wght@400;500&display=swap">
+<style>
+:root{--red:#a92f1d;--deep:#6f1a10;--cream:#fff1cf;--sun:#ffd34d;--ink:#2a100b;--sea:#0d4a4a;--sea2:#187069}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);color-scheme:light;font:16px/1.6 "Kiwi Maru","Hiragino Maru Gothic ProN",sans-serif;overflow-x:clip}
+h1,h2{font:400 32px/1.1 "Dela Gothic One",sans-serif;margin:0}h2{font-size:22px;margin-bottom:10px}
+p{margin:8px 0}
+section,header{padding:24px max(16px,calc(50vw - 400px))}
+header{background:var(--sea);color:var(--cream)}
+header i{display:block;height:12px;border-radius:12px;background:#062e2e;overflow:hidden;margin-top:14px}
+header u{display:block;height:100%;width:0;background:var(--sun)}
+button,.file,select{font-family:inherit;font-size:16px;font-weight:500;line-height:1.2;min-height:46px;padding:0 16px;border:0;border-radius:12px;background:var(--red);color:var(--cream);cursor:pointer;touch-action:manipulation}
+.file{display:inline-flex;align-items:center;background:var(--sun);color:var(--ink);min-height:56px;font-size:18px}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+.quiet{background:none;color:inherit;border:2px solid currentColor}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible,.file:focus-within{outline:3px solid #1b8f86;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+#ways{background:var(--red);color:var(--cream)}#ways .quiet{min-height:56px}
+#msg{margin:12px 0 0;font-weight:500}#msg:empty{display:none}
+#live{background:var(--sea);color:var(--cream);text-align:center}
+#now{font:400 110px/1.2 "Dela Gothic One",sans-serif;margin:0}
+#level{height:14px;border-radius:14px;background:#062e2e;overflow:hidden;max-width:420px;margin:8px auto 14px}#level u{display:block;height:100%;width:0;background:var(--sun)}
+#live .row{justify-content:center}
+#review{background:#ffdf98}
+select{background:#fff;color:var(--ink);border:2px solid var(--deep)}
+#segs{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px;margin:14px 0}
+.seg{background:#fff;border-radius:12px;padding:8px;border:3px solid transparent}.seg.on{border-color:var(--red)}
+.seg b{display:block;font:400 26px/1.3 "Dela Gothic One",sans-serif;text-align:center;overflow-wrap:anywhere}.seg.extra b{opacity:.35}
+.seg small{display:block;text-align:center;font-size:13px;min-height:20px;color:var(--red)}
+.seg div{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.seg button{padding:0;min-height:44px;font-size:14px}
+label.r{display:block;margin-top:12px}input[type=range]{display:block;width:100%;max-width:420px;height:32px;accent-color:var(--red)}
+#tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}#tabs button{flex:none;background:none;color:var(--deep);border:2px solid var(--deep)}#tabs [aria-pressed=true]{background:var(--deep);color:var(--cream)}
+.line{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:8px}.line.w{grid-template-columns:repeat(3,minmax(0,1fr))}
+.line button{min-height:54px;padding:2px;background:#0d4a4a1a;color:var(--ink);font-size:18px;line-height:1.15}
+.line button.has{background:var(--sea2);color:#fff}.line button.bad{background:var(--sun);color:var(--ink)}.line button.sel{outline:4px solid var(--red)}
+.line small{display:block;font-size:13px}
+#try{background:var(--sea);color:var(--cream)}#try button{background:var(--cream);color:var(--ink)}
+footer{padding:20px max(16px,calc(50vw - 400px)) 40px;font-size:15px}
+</style>
+</head>
+<body>
+<header>
+  <h1>ジンメの声を録る</h1>
+  <p id="count">読み込んでいます</p>
+  <i><u id="bar"></u></i>
+</header>
+<section id="ways">
+  <h2>声を入れる</h2>
+  <p>届いたボイスメモを選ぶと、1音ずつ自動で切り分けます。</p>
+  <div class="row"><label class="file" for="file">音声ファイルを選ぶ<input id="file" type="file" accept="audio/*,video/mp4,.m4a,.mp3,.wav,.aac,.caf"></label><button id="mic" class="quiet" type="button">ここで録音する</button></div>
+  <p id="msg" role="status"></p>
+</section>
+<section id="live" hidden>
+  <p id="liveTip">静かにしてください。まわりの音を測っています。</p>
+  <p id="now"></p>
+  <div id="level"><u></u></div>
+  <div class="row"><button id="redo" type="button" class="quiet">ひとつ戻る</button><button id="skip" type="button" class="quiet">とばす</button><button id="stop" type="button">終わる</button></div>
+</section>
+<section id="review" hidden>
+  <h2 id="found"></h2>
+  <p>言い直しや雑音は「外す」、1つの音が割れていたら「つなぐ」。後ろの音は自動でずれます。</p>
+  <div class="row"><label for="from">最初の音 <select id="from"></select></label><button id="all" type="button" class="quiet">通して聞く</button></div>
+  <label class="r" for="gap">切り分け方（左：細かく、右：おおまかに）<input id="gap" type="range" min="80" max="900" step="20" value="260"></label>
+  <div id="segs"></div>
+  <p id="over"></p>
+  <div class="row"><button id="save" type="button">この内容で保存</button><button id="raw" type="button" class="quiet">切り分けずに元のファイルを渡す</button><button id="drop" type="button" class="quiet">やめる</button></div>
+  <p>うまく分かれないときは「元のファイルを渡す」を押してください。Claudeが手作業で切り分けます。</p>
+</section>
+<section>
+  <h2>集まった音</h2>
+  <div id="tabs"></div>
+  <div id="grid"></div>
+  <div class="row" id="one" hidden><b id="oneName"></b><button id="play" type="button">聞く</button><button id="again" type="button" class="quiet">ここから録音</button><button id="del" type="button" class="quiet">消す</button></div>
+</section>
+<section id="try">
+  <h2>つなげてしゃべらせる</h2>
+  <p>集まった音だけで試します。ゲームに入れるときは、もっとなめらかに調整します。</p>
+  <div class="row" id="lines"></div>
+</section>
+<footer>録音は、このページの持ち主だけが見られる場所に保存されます。声の持ち主に、使い道を伝えて了解をもらってから入れてください。</footer>
+<script src="cut.js"></script>
+<script src="page.js"></script>
+</body>
+</html>
