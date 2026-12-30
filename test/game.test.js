@@ -72,5 +72,7 @@ test('録音をつないだ声は、途切れや音割れがなく、読み全�
   const a = Synth.speakWith("おまえ、 またき'たのか。", { units }), b = Synth.speakWith("おまえ、 またき'たのか。 おまえ、 またき'たのか。", { units });
   for (const x of [a, b, Synth.speakWith('ー、っ', { units }), Synth.speakWith('', { units })]) assert.ok(x.every((v) => Number.isFinite(v) && Math.abs(v) < 0.95));
   assert.ok(a.length > Synth.RATE && b.length > a.length * 1.8);
+  const sigh = { ...units, 'はぁ': { x: new Float32Array(Synth.RATE).fill(0.05), on: 0, f0: 80 } }, len = (k) => Synth.speakWith(k, { units: sigh }).length;
+  assert.ok(len('……またか。') > len('またか。') + Synth.RATE); assert.ok(len('はぁ。') > Synth.RATE);
   assert.equal(Synth.loadBank(null), null); assert.equal(Synth.loadBank({ rate: 1 }), null);
 });

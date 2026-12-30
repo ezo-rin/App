@@ -143,11 +143,19 @@ var Synth = (() => {
 
   // 本人の録音（bank）をつないで話す。bank.units[かな] = { x: 波形, on: 母音の始まり, f0: 声の高さ }
   const speakWith = (kana, bank, o = STYLES.real) => {
-    const MS = RATE / 1000, U = bank.units, seq = parse(kana), out = new Float32Array(Math.ceil(RATE * (seq.length * 0.42 + seq.reduce((s, m) => s + (m.pause || 0), 0) / 1000 + 1)));
+    const MS = RATE / 1000, U = bank.units, seq = parse(kana), out = new Float32Array(Math.ceil(RATE * (1 + seq.length * 0.42 + seq.reduce((s, m) => s + (m.pause || 0), 0) / 1000 + 1)));
     const plain = { ゃ: 'や', ゅ: 'ゆ', ょ: 'よ', ぁ: 'あ', ぃ: 'い', ぅ: 'う', ぇ: 'え', ぉ: 'お', を: 'お', ぢ: 'じ', づ: 'ず', ゔ: 'ぶ' };
+    const LONG = [[/^は[ーぁあ]+$/, 'はぁ'], [/^ふん$/, 'ふん'], [/^へ[ーえぇ]+$/, 'へえ'], [/^あー+$/, 'あー'], [/^んー+$/, 'んー']];
+    const whole = (x, gain) => { const n = Math.min(x.length, out.length - at | 0), f = 8 * MS; for (let j = 0; j < n; j++) out[(at | 0) + j] = x[j] * gain * Math.min(1, j / f, (n - j) / (f * 6)); at += n; };
     let at = 0, since = 0, joined = false;                          // at: 次の音を置く位置
+    if (/^\s*[…]/.test(kana) && U['はぁ']) { whole(U['はぁ'].x, 0.6); at += 120 * MS; }      // 「……」で始まるセリフは、ため息から
     for (let i = 0; i < seq.length; i++) {
       const m = seq[i];
+      if (i === 0 || seq[i - 1].pause) {          // 「ふん」「へえ」だけの所は、録音をそのまま流す
+        let e = i; while (seq[e] && !seq[e].pause) e++;
+        const w = seq.slice(i, e).map((q) => q.k).join(''), hit = LONG.find(([re, k]) => re.test(w) && U[k]);
+        if (hit) { whole(U[hit[1]].x, 0.9); joined = false; i = e - 1; continue; }
+      }
       if (m.pause) { at += m.pause * MS * 0.95; since = 0; joined = false; continue; }
       if (m.stop) { at += 85 * MS; joined = false; continue; }
       const small = m.glide || (['sh', 'ch', 'j'].includes(m.c) && m.v !== 'i') ? { a: 'ゃ', u: 'ゅ', o: 'ょ' }[m.v] : '';
