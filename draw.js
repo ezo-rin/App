@@ -79,10 +79,20 @@ var Draw = (() => {
     const wave = hairStyle === 'wave', low = hairStyle === 'curly' ? -0.16 : 0.12;
     if (hairStyle === 'curly') {            // 前髪を額に下ろす。生え際は影でなじませ、横は顔に沿わせる
       soft(c, 0, -0.5, 0.64, 0.34, o.sage ? '150,112,100' : '168,72,40', 0.6, 0, 0.3);
-      c.beginPath(); c.moveTo(-0.74, -0.2); c.bezierCurveTo(-0.88, -0.56, -0.62, -1.05, 0, -1.06); c.bezierCurveTo(0.62, -1.05, 0.88, -0.56, 0.74, -0.2); c.bezierCurveTo(0.68, -0.36, 0.4, -0.47, 0.08, -0.48); c.quadraticCurveTo(0, -0.51, -0.08, -0.48); c.bezierCurveTo(-0.4, -0.47, -0.68, -0.36, -0.74, -0.2); c.fillStyle = cols[0]; c.fill();
+      c.beginPath(); c.moveTo(-0.74, -0.2); c.bezierCurveTo(-0.88, -0.56, -0.62, -1.05, 0, -1.06); c.bezierCurveTo(0.62, -1.05, 0.88, -0.56, 0.74, -0.2); c.bezierCurveTo(0.7, -0.44, 0.5, -0.78, 0, -0.82); c.bezierCurveTo(-0.5, -0.78, -0.7, -0.44, -0.74, -0.2); c.fillStyle = cols[0]; c.fill();
+      // 下の層。長さのばらばらな細い毛を重ね、生え際を塗りの縁ではなく毛でつくる
+      const under = o.sage ? ['#77757b', '#8d8b91', '#a3a1a7', '#d8d6da88'] : ['#7d1e0d', '#9c2d13', '#b9421b', '#f0925a77'];
+      for (let i = 0; i < 90; i++) {
+        const j = i * 37 % 90, x = (j / 89 - 0.5) * 1.3, a = Math.abs(x), n = noise(j + 7), n2 = noise(j + 131), y = -0.5 + a * 0.22 + n * 0.2, s = (n2 - 0.5) * 0.14;
+        tuft(c, [x * 0.45, -0.98 + a * 0.1, x * 0.8, -0.9 + a * 0.12, x * 1.08 + s, -0.68 + a * 0.12, x + s * 1.3, y, 0.02 + n2 * 0.012, j], under, t);
+      }
       for (const d of [-1, 1]) {
         for (let i = 0; i < 9; i++) { const u = 1 - i / 8, n = noise(i + (d > 0 ? 20 : 0)); L.push([d * 0.02, -0.94 - u * 0.08, d * mix(0.3, 0.56, u), mix(-1.02, -1.14, u), d * mix(0.66, 0.9, u), mix(-0.66, -0.6, u), d * (mix(0.62, 0.72, u) + n * 0.03), mix(-0.12, 0.2, u) + n * 0.08, 0.07, i]); }
         for (let i = 0; i < 7; i++) { const u = 1 - i / 6, n = noise(i + (d > 0 ? 40 : 60)), x = mix(0.07, 0.56, u); L.push([d * 0.015, -0.97 + (1 - u) * 0.05, d * mix(0.1, 0.34, u), mix(-0.92, -1.02, u), d * (x + 0.1), mix(-0.58, -0.62, u), d * (x + n * 0.05), mix(-0.15, -0.04, u) + n * 0.07, 0.062, i + (d > 0 ? 1 : 0)]); }
+      }
+      for (let i = 0; i < 34; i++) {
+        const x = (i / 33 - 0.5) * 1.16, a = Math.abs(x), n = noise(i + 211), y = -0.62 + a * a * 0.5 + n * 0.08, b = (x < 0 ? -1 : 1) * (0.03 + n * 0.05);
+        tuft(c, [x, y, x + b * 0.2, y + 0.07, x + b, y + 0.12, x + b * 0.7, y + 0.2 + n * 0.12, 0.007, i], under, t);
       }
       L.push([0.0, -0.94, -0.03, -0.84, 0.07, -0.54, -0.03, -0.2, 0.05, 2], [0.02, -0.94, 0.06, -0.8, 0.02, -0.52, 0.1, -0.26, 0.03, 1]);
       for (const l of L) curl(c, l, cols, t);
