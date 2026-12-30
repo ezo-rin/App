@@ -75,7 +75,7 @@ var Draw = (() => {
     c.restore();
     const drop = o.brow * 0.15 - 0.075;
     for (const d of [-1, 1]) {
-      c.save(); c.translate(d * 0.355, 0.03); c.scale(d * 0.77, 0.86); c.rotate(0.035);                      // 右目として描く。+x が目じり
+      c.save(); c.translate(d * 0.34, 0.03); c.scale(d * 0.655, 0.73); c.rotate(0.035);                      // 右目として描く。+x が目じり
       const W = 0.262, open = o.blink ? 0 : 1 - o.lid * 0.55, up = -0.066 * open + 0.06 * (1 - open);
       soft(c, -0.1, -0.1, 0.32, 0.14, SH, 0.6); soft(c, 0.05, 0.12, 0.26, 0.07, SH, 0.26);
       const top = (k = 0) => c.bezierCurveTo(-0.14, up * 1.5 - 0.02 + k, 0.08, up * 1.5 - 0.01 + k, W, -0.035 + k * 0.4);
@@ -98,6 +98,7 @@ var Draw = (() => {
       if (open) curve(c, [-W + 0.04, up * 1.05 - 0.035, 0, up * 1.5 - 0.075, W + 0.02, -0.105], 0.013, `rgba(${DARK},.6)`);         // 二重
       curve(c, [-0.06, 0.078, 0.1, 0.078, W - 0.01, 0.0], 0.012, `rgba(${DARK},.7)`);
       // まっすぐで凛々しい眉
+      c.scale(1.175, 1.175);                 // 眉は目より大きめのまま
       c.beginPath(); c.moveTo(-0.235, -0.165 + drop); c.quadraticCurveTo(0.05, -0.275 + drop * 0.5, 0.33, -0.18); c.quadraticCurveTo(0.06, -0.212 + drop * 0.5, -0.235, -0.115 + drop); c.closePath(); c.fillStyle = o.sage ? '#a9a6a8' : '#1c1112ee'; c.fill();
       c.restore();
     }
