@@ -38,32 +38,38 @@ var Draw = (() => {
     for (let i = 0; i < 26; i++) { const x = ((i * 0.377) % 1) * w, y = h * (0.94 + ((i * 0.619) % 1) * 0.05); oval(c, x, y, 4 + i % 5, 3 + i % 3, i % 3 ? '#a87543' : '#f0cd8c'); }
   };
 
+  const scale = (sick) => sick ? ['#868b58', '#b3b685', '#e6e4bd'] : ['#f0793a', '#ffb062', '#fff0d2'];      // 体の色（上から下）
+  // 顔。魚の頭（体と同じ色）の上に、人の顔だちが浮かんで見えるように描く
   const face = (c, r, o) => {
-    const skin = o.sick ? ['#d9d3a4', '#8f9468'] : ['#f6c795', '#c0764f'], line = '#6b3325';
-    oval(c, 0, 0, r, r * 1.1, grad(c, -r, r, ...skin));
-    oval(c, 0, -r * 0.62, r * 0.55, r * 0.26, '#ffe2b355');
+    const line = '#7a3420', tone = scale(o.sick), G = o.span || r;
+    // 頭は体と同じ色の流れで塗り、境目を作らない
+    oval(c, r * 0.02, 0, r * 1.12, r * 0.98, grad(c, -G, G * 1.07, ...tone));
+    c.save(); c.beginPath(); c.ellipse(r * 0.02, 0, r * 1.12, r * 0.98, 0, 0, TAU); c.clip();
+    oval(c, -r * 0.05, -r * 0.98, r * 0.62, r * 0.5, o.sick ? '#8a8f5c' : '#ef6a35');         // 鯉のような頭の模様
+    const f = c.createRadialGradient(0, r * 0.22, r * 0.35, 0, r * 0.22, r * 1.0); f.addColorStop(0, o.sick ? '#e6e4bd' : '#ffecd2'); f.addColorStop(0.62, o.sick ? '#e6e4bdee' : '#ffe8c9ee'); f.addColorStop(1, o.sick ? '#e6e4bd00' : '#ffe3bd00');
+    c.fillStyle = f; c.fillRect(-r * 1.2, -r, r * 2.4, r * 2.1);
+    c.restore();
     for (const d of [-1, 1]) {
-      const x = d * r * 0.42, y = -r * 0.12;
-      oval(c, x, y + r * 0.05, r * 0.29, r * 0.25, '#a65b40');
-      c.save(); c.beginPath(); c.ellipse(x, y, r * 0.25, r * 0.2, 0, 0, TAU); c.clip();
-      c.fillStyle = '#fff8e2'; c.fillRect(x - r, y - r, r * 2, r * 2);
-      oval(c, x + o.lx * r * 0.1, y + o.ly * r * 0.07 + r * 0.02, r * 0.12, r * 0.13, '#5b3a16');
-      oval(c, x + o.lx * r * 0.1, y + o.ly * r * 0.07 + r * 0.02, r * 0.065, r * 0.075, '#170a05');
-      oval(c, x + o.lx * r * 0.1 - r * 0.04, y - r * 0.03, r * 0.03, r * 0.03, '#fff');
-      const lid = o.blink ? 1 : o.lid;    // 重たいまぶた
-      c.fillStyle = skin[0]; c.fillRect(x - r * 0.3, y - r * 0.22, r * 0.6, r * 0.44 * lid);
+      const x = d * r * 0.47, y = r * 0.06, R = r * 0.275;
+      oval(c, d * r * 0.7, r * 0.44, r * 0.18, r * 0.11, o.sick ? '#b9b98a88' : '#ff8f7a99');          // ほっぺ
+      c.save(); c.beginPath(); c.ellipse(x, y, R, R * 1.06, 0, 0, TAU); c.clip();
+      c.fillStyle = '#fffdf4'; c.fillRect(x - r, y - r, r * 2, r * 2);
+      const px = x + o.lx * r * 0.07 - d * r * 0.02, py = y + o.ly * r * 0.05 + r * 0.03;
+      oval(c, px, py, R * 0.84, R * 0.92, '#6b3a1a'); oval(c, px, py + R * 0.22, R * 0.55, R * 0.45, '#b06a2c'); oval(c, px, py, R * 0.45, R * 0.52, '#1d0d08');
+      oval(c, px - R * 0.26, py - R * 0.16, R * 0.23, R * 0.23, '#fff'); oval(c, px + R * 0.26, py + R * 0.32, R * 0.11, R * 0.11, '#ffffffdd');
+      const top = y - R * 1.06, lid = o.blink ? 1 : o.lid * 0.7, ly = top + R * 2.12 * lid;
+      c.beginPath(); c.moveTo(x - r, top - r); c.lineTo(x + r, top - r); c.lineTo(x + r, ly); c.quadraticCurveTo(x, ly - R * (o.blink ? -0.2 : 0.14), x - r, ly); c.fillStyle = o.sick ? '#d3d1a2' : '#ffd6ab'; c.fill();
       c.restore();
-      const ly = y - r * 0.2 + r * 0.4 * lid;
-      curve(c, [x - r * 0.25, ly + r * 0.02, x, ly - r * 0.03, x + r * 0.25, ly + r * 0.02], r * 0.045, line);
-      curve(c, [x - r * 0.2, y + r * 0.27, x, y + r * 0.36, x + r * 0.2, y + r * 0.27], r * 0.03, '#a65b40');
-      curve(c, [x - r * 0.28, y - r * (0.34 + (d > 0 ? o.brow : 0)), x, y - r * 0.47, x + r * 0.27, y - r * (0.34 + (d < 0 ? o.brow : 0))], r * (o.sage ? 0.13 : 0.08), o.sage ? '#fff4dc' : '#5a2c1c');
-      curve(c, [d * r * 0.2, r * 0.27, d * r * 0.44, r * 0.36, d * r * 0.43, r * 0.62], r * 0.035, '#a65b40');
+      const w = R * (o.blink ? 0.95 : Math.min(1, 0.5 + lid * 1.7));
+      curve(c, [x - w, ly + R * 0.03, x, ly - R * (o.blink ? -0.3 : 0.15), x + w, ly + R * 0.03], r * 0.055, line);
+      if (!o.blink) curve(c, [x + d * w, ly + R * 0.02, x + d * (w + R * 0.12), ly, x + d * (w + R * 0.2), ly - R * 0.12], r * 0.045, line);     // 目じり
+      const by = y - r * 0.4, tilt = r * (o.brow * 0.5 - 0.03);                    // 短い眉
+      curve(c, [x - r * 0.15, by + (d > 0 ? tilt : 0), x, by - r * 0.07, x + r * 0.15, by + (d < 0 ? tilt : 0)], r * (o.sage ? 0.13 : 0.065), o.sage ? '#fff8e6' : '#9a4a22');
     }
-    curve(c, [r * 0.02, -r * 0.1, r * 0.17, r * 0.18, r * 0.1, r * 0.24], r * 0.04, '#a65b40');
-    oval(c, 0, r * 0.24, r * 0.19, r * 0.11, '#dc9166'); oval(c, -r * 0.08, r * 0.28, r * 0.035, r * 0.025, line); oval(c, r * 0.08, r * 0.28, r * 0.035, r * 0.025, line);
-    const m = o.mouth;                    // 口
-    if (m > 0.05) { oval(c, 0, r * 0.57, r * 0.25, r * (0.06 + 0.17 * m), '#c2503f'); oval(c, 0, r * 0.57, r * 0.18, r * 0.15 * m, '#3b0f0c'); c.fillStyle = '#fff8e2'; c.fillRect(-r * 0.09, r * (0.57 - 0.13 * m), r * 0.18, r * 0.05 * m + 1); }
-    else { curve(c, [-r * 0.27, r * 0.6, 0, r * 0.5, r * 0.25, r * 0.57], r * 0.13, '#c2503f'); curve(c, [-r * 0.29, r * 0.61, 0, r * 0.52, r * 0.28, r * 0.57], r * 0.035, line); }
+    oval(c, -r * 0.045, r * 0.33, r * 0.018, r * 0.014, '#c9774f'); oval(c, r * 0.045, r * 0.33, r * 0.018, r * 0.014, '#c9774f');      // 鼻の穴
+    const m = o.mouth, my = r * 0.57;       // 魚らしい、ぷっくりした口
+    if (m > 0.05) { oval(c, 0, my, r * (0.17 + 0.03 * m), r * (0.09 + 0.12 * m), '#f0806a'); oval(c, 0, my, r * (0.1 + 0.03 * m), r * (0.02 + 0.115 * m), '#6a1d18'); oval(c, 0, my + r * 0.075 * m, r * 0.07, r * 0.04 * m, '#ff9a8a'); }
+    else { oval(c, 0, my - r * 0.03, r * 0.15, r * 0.055, '#f0806a'); oval(c, 0, my + r * 0.04, r * 0.12, r * 0.05, '#f59a82'); curve(c, [-r * 0.17, my + r * 0.035, 0, my - r * 0.025, r * 0.17, my + r * 0.035], r * 0.035, '#a8402f'); }
   };
 
   const beast = (c, s, p, t, o) => {
@@ -81,12 +87,12 @@ var Draw = (() => {
     c.scale(p.turn, 1); c.rotate(p.tilt);
     if (!s.alive) c.scale(1, -1);
     const sway = (u) => Math.sin(t * 5 - u * 3.2) * L * 0.075 * u * u * o.move;   // u: 0=頭 1=尾
-    const X = (u) => L * (0.4 - u * 1.05), H = (u) => L * 0.27 * fat * Math.pow(Math.sin(Math.PI * Math.min(1, 0.3 + u * 0.66)), 0.8) + L * 0.035;
-    const fin = grad(c, -L * 0.5, L * 0.5, '#f2a24b', '#a53b22');
+    const X = (u) => L * (0.4 - u * 1.05), H = (u) => L * 0.27 * fat * Math.pow(Math.sin(Math.PI * ((fat > 1.2 ? 0.2 : 0.42) + u * (fat > 1.2 ? 0.76 : 0.54))), 0.9) * 1.12 + L * 0.03;
+    const fin = grad(c, -L * 0.5, L * 0.5, '#ffb566', '#e8592f');
     // 尾びれ
     const tx = X(1), ty = sway(1), f = sway(1.25) - ty;
     c.beginPath(); c.moveTo(tx + L * 0.05, ty); c.quadraticCurveTo(tx - L * 0.12, ty - L * 0.08, tx - L * 0.36, ty - L * 0.3 + f); c.quadraticCurveTo(tx - L * 0.22, ty + f, tx - L * 0.36, ty + L * 0.28 + f); c.quadraticCurveTo(tx - L * 0.12, ty + L * 0.08, tx + L * 0.05, ty); c.fillStyle = fin; c.fill();
-    for (const k of [-0.2, -0.1, 0.1, 0.2]) curve(c, [tx, ty, tx - L * 0.12, ty + k * L * 0.4, tx - L * 0.25, ty + k * L + f], L * 0.01, '#7c2a18');
+    for (const k of [-0.2, -0.1, 0.1, 0.2]) curve(c, [tx, ty, tx - L * 0.12, ty + k * L * 0.4, tx - L * 0.25, ty + k * L + f], L * 0.01, '#c4452a');
     // 背びれ
     c.beginPath(); c.moveTo(X(0.22), -H(0.22) * 0.8); c.quadraticCurveTo(X(0.3), -H(0.3) - L * 0.27, X(0.62), -H(0.6) - L * 0.12 + sway(0.7)); c.lineTo(X(0.75), sway(0.75) - H(0.75) * 0.6); c.fillStyle = fin; c.fill();
     // 小さい足（成体）
@@ -96,22 +102,23 @@ var Draw = (() => {
     for (let i = 0; i <= N; i++) { const u = i / N; c[i ? 'lineTo' : 'moveTo'](X(u), sway(u) - H(u)); }
     for (let i = N; i >= 0; i--) { const u = i / N; c.lineTo(X(u), sway(u) + H(u)); }
     c.closePath(); c.globalAlpha = s.stage === 1 ? 0.75 : 1;
-    c.fillStyle = grad(c, -L * 0.3 * fat, L * 0.32 * fat, o.sick ? '#777d52' : '#8a4a22', o.sick ? '#a3a676' : '#db8838', '#ffe3a6'); c.fill();
+    c.fillStyle = grad(c, -L * 0.3 * fat, L * 0.32 * fat, ...scale(o.sick)); c.fill();
     c.save(); c.clip(); c.globalAlpha = 1;
     if (s.stage > 1) for (let i = 1; i < 13; i++) for (let j = -5; j <= 5; j++) {       // うろこ
       const u = 0.22 + i * 0.06 + (j & 1) * 0.03, x = X(u), y = sway(u) + j * L * 0.066 * fat;
-      c.beginPath(); c.arc(x, y, L * 0.045, Math.PI * 0.6, Math.PI * 1.4); c.lineWidth = L * 0.009; c.strokeStyle = '#7a351d70'; c.stroke();
+      c.beginPath(); c.arc(x, y, L * 0.045, Math.PI * 0.6, Math.PI * 1.4); c.lineWidth = L * 0.009; c.strokeStyle = '#c4562c66'; c.stroke();
     }
+    if (s.stage > 1 && !o.sick) for (const [u, v, a, b] of [[0.5, -0.9, 0.17, 0.2], [0.86, -0.3, 0.1, 0.16]]) oval(c, X(u), sway(u) + v * H(u), L * a, L * b * fat, '#ef5f3066');       // 鯉の模様
     c.restore();
     // 胸びれ
-    c.save(); c.translate(X(0.4), H(0.4) * 0.3 + sway(0.4)); c.rotate(0.5 + Math.sin(t * 3) * 0.35 * o.move); oval(c, -L * 0.12, 0, L * 0.16, L * 0.075, '#f2a24b'); curve(c, [0, 0, -L * 0.1, L * 0.01, -L * 0.23, 0], L * 0.01, '#7c2a18'); c.restore();
+    c.save(); c.translate(X(0.4), H(0.4) * 0.3 + sway(0.4)); c.rotate(0.5 + Math.sin(t * 3) * 0.35 * o.move); oval(c, -L * 0.12, 0, L * 0.16, L * 0.075, '#f2a24b'); curve(c, [0, 0, -L * 0.1, L * 0.01, -L * 0.23, 0], L * 0.01, '#c4452a'); c.restore();
     // 顔
-    c.translate(L * 0.32, 0); c.rotate(-p.tilt * 0.6);
-    const r = L * (s.stage === 1 ? 0.25 : fat > 1.2 ? 0.37 : 0.32);
+    c.translate(L * 0.27, 0); c.rotate(-p.tilt * 0.6);
+    const r = L * (s.stage === 1 ? 0.27 : fat > 1.2 ? 0.44 : 0.35);
+    curve(c, [-r * 1.12, -r * 0.62, -r * 1.42, 0, -r * 1.1, r * 0.62], r * 0.045, '#c4562c99');       // えら
     if (sage) for (const [k, l] of [[-0.45, 0.8], [-0.2, 1.05], [0.05, 1.2], [0.3, 1], [0.5, 0.75]]) curve(c, [k * r, r * 0.75, k * r * 1.3, r * (0.8 + l * 0.5), k * r * 0.7 + Math.sin(t * 1.6 + k * 3) * r * 0.16, r * (0.8 + l)], r * 0.25, k === 0.05 ? '#fff8e6' : '#e9dcc0');
-    face(c, r, { ...o, sage, lx: o.lx * Math.sign(p.turn || 1) });
-    if (sage) for (const d of [-1, 1]) curve(c, [d * r * 0.06, r * 0.42, d * r * 0.5, r * 0.35, d * r * 0.85, r * 0.75 + Math.sin(t * 2 + d) * r * 0.06], r * 0.09, '#fff8e6');
-    else if (s.stage > 1) curve(c, [-r * 0.05, -r * 1.05, r * 0.15, -r * 1.55, r * 0.4, -r * 1.25 + Math.sin(t * 3) * r * 0.06], r * 0.05, '#5a2c1c');
+    face(c, r, { ...o, sage, span: L * 0.3 * fat, lx: o.lx * Math.sign(p.turn || 1) });
+    if (sage) for (const d of [-1, 1]) curve(c, [d * r * 0.05, r * 0.45, d * r * 0.4, r * 0.38, d * r * 0.72, r * 0.72 + Math.sin(t * 2 + d) * r * 0.06], r * 0.09, '#fff8e6');
     c.restore();
   };
 
