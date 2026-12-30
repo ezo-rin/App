@@ -119,7 +119,7 @@ var Draw = (() => {
     c.translate(0, 0.255);                  // 眉から鼻までの高さ
     const drop = o.brow * 0.15 - 0.075;
     for (const d of [-1, 1]) {
-      c.save(); c.translate(d * 0.34, 0.03); c.scale(d * 0.655, 0.73); c.rotate(0.12);                      // 右目として描く。+x が目じり
+      c.save(); c.translate(d * 0.34, 0.03); c.scale(d * 0.55, 0.73); c.rotate(0.12);                      // 右目として描く。+x が目じり
       const W = 0.262, open = o.blink ? 0 : 1 - o.lid * 0.55, up = -0.066 * open + 0.06 * (1 - open);
       soft(c, -0.1, -0.1, 0.32, 0.14, SH, 0.6); soft(c, 0.05, 0.12, 0.26, 0.07, SH, 0.26);
       const top = (k = 0) => c.bezierCurveTo(-0.14, up * 1.5 - 0.02 + k, 0.08, up * 1.5 - 0.01 + k, W, -0.035 + k * 0.4);
@@ -128,7 +128,7 @@ var Draw = (() => {
         c.fillStyle = o.sick ? '#e6e3c4' : '#fbf5f0'; c.fillRect(-1, -1, 2, 2);
         const px = d * o.lx * 0.05 - 0.005, py = 0.0 + o.ly * 0.014, R = 0.112, g = c.createLinearGradient(0, py - R, 0, py + R);
         g.addColorStop(0, '#2c1608'); g.addColorStop(0.45, '#6e4218'); g.addColorStop(0.8, '#b57c2e'); g.addColorStop(1, '#dfb05e');
-        oval(c, px, py, R * 0.95, R * 1.06, '#23110a'); oval(c, px, py, R * 0.85, R * 0.96, g); oval(c, px, py - 0.005, 0.05, 0.056, '#0b0505');
+        oval(c, px, py, R * 1.13, R * 1.06, '#23110a'); oval(c, px, py, R * 1.01, R * 0.96, g); oval(c, px, py - 0.005, 0.06, 0.056, '#0b0505');
         soft(c, 0, up * 1.3, 0.3, 0.07, '20,8,8', 0.7);
         oval(c, px - d * 0.045, py - 0.022, 0.026, 0.019, '#fffffffa'); oval(c, px + d * 0.045, py + 0.05, 0.016, 0.014, '#ffffffcc');
         c.restore();
@@ -142,7 +142,7 @@ var Draw = (() => {
       if (open) curve(c, [-W + 0.04, up * 1.05 - 0.035, 0, up * 1.5 - 0.075, W + 0.02, -0.105], 0.013, `rgba(${DARK},.6)`);         // 二重
       curve(c, [-0.06, 0.078, 0.1, 0.078, W - 0.01, 0.0], 0.012, `rgba(${DARK},.7)`);
       // まっすぐで凛々しい眉
-      c.rotate(-0.06); c.scale(1.175, 1.175);                 // 眉は目より大きめのまま
+      c.rotate(-0.06); c.scale(1.4, 1.175);                 // 眉は目より大きめのまま
       c.beginPath(); c.moveTo(-0.235, -0.165 + drop); c.quadraticCurveTo(0.05, -0.275 + drop * 0.5, 0.33, -0.18); c.quadraticCurveTo(0.06, -0.212 + drop * 0.5, -0.235, -0.115 + drop); c.closePath(); c.fillStyle = o.sage ? '#b9b6b8' : '#7a5545c8'; c.fill();
       c.restore();
     }
