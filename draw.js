@@ -48,23 +48,37 @@ var Draw = (() => {
   const scale = (sick) => sick ? ['#3f452b', '#7d8159', '#b0b088', '#d3d0ae'] : ['#7d2c14', '#cf6428', '#e9a566', '#f0dcbb'];      // 体の色（上から下）
 
   // 髪。根元から毛先へ細くなる房を重ねる。[根元x,y, 通る点1, 通る点2, 毛先x,y, 太さ, 色番号]
-  let hairStyle = 'center';
+  let hairStyle = 'curly';
   const tuft = (c, [x0, y0, x1, y1, x2, y2, x3, y3, w, k], cols, t) => {
     const m = Math.sin(t * 1.6 + x3 * 5) * 0.014, dx = x2 - x0, dy = y2 - y0, q = w / (Math.hypot(dx, dy) || 1), nx = -dy * q, ny = dx * q; x3 += m;
     c.beginPath(); c.moveTo(x0 + nx * 0.5, y0 + ny * 0.5); c.bezierCurveTo(x1 + nx, y1 + ny, x2 + nx, y2 + ny, x3, y3); c.bezierCurveTo(x2 - nx, y2 - ny, x1 - nx, y1 - ny, x0 - nx * 0.5, y0 - ny * 0.5); c.closePath();
     c.fillStyle = cols[k % 3]; c.fill();
     c.beginPath(); c.moveTo(x0, y0); c.bezierCurveTo(x1 + nx * 0.3, y1 + ny * 0.3, x2 + nx * 0.3, y2 + ny * 0.3, x3, y3); c.lineWidth = 0.008; c.strokeStyle = cols[3]; c.stroke();
   };
+  // くるくるした房。通り道に沿って左右にうねらせ、毛先ほど大きく巻く
+  const curl = (c, [x0, y0, x1, y1, x2, y2, x3, y3, w, k], cols, t) => {
+    const N = 30, P = [], big = w > 0.05, side = x3 > 0 ? 1 : -1, ph = Math.floor(k / 2) * 1.7 + (x3 > 0 ? 0 : 2.4), turns = 13, B = (a, b, d, e, u) => { const v = 1 - u; return v * v * v * a + 3 * v * v * u * b + 3 * v * u * u * d + u * u * u * e; };
+    for (let i = 0; i <= N; i++) {
+      const u = i / N, x = B(x0, x1, x2, x3, u), y = B(y0, y1, y2, y3, u), e = 0.01, tx = B(x0, x1, x2, x3, u + e) - x, ty = B(y0, y1, y2, y3, u + e) - y, n = Math.hypot(tx, ty) || 1;
+      const a = Math.sin(u * turns + ph + Math.sin(t * 1.4) * 0.25 * u) * 0.078 * Math.min(1, u * 1.3) * Math.min(1, w / 0.05), h = w * 0.8 * Math.min(1, 0.4 + u * 1.8) * Math.pow(1 - u, 0.42), v = Math.max(0, (u - 0.68) / 0.32), g = v * 4.2, R = big ? 0.085 : 0.035;
+      P.push([x - ty / n * a * (1 - v) + side * R * (1 - Math.cos(g)), y + tx / n * a * (1 - v) + R * (Math.sin(g) - v * 1.2), -ty / n * h, tx / n * h]);
+    }
+    P.forEach((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(N, i + 1)], h = Math.hypot(p[2], p[3]), dx = b[0] - a[0], dy = b[1] - a[1], n = Math.hypot(dx, dy) || 1; p[4] = -dy / n * h; p[5] = dx / n * h; });
+    const run = (f, first) => P.forEach((p, i) => c[first && !i ? 'moveTo' : 'lineTo'](p[0] + p[4] * f, p[1] + p[5] * f));
+    c.beginPath(); run(1, true); P.reverse(); run(-1); P.reverse(); c.closePath(); c.fillStyle = cols[k % 3]; c.fill();
+    c.beginPath(); run(0.35, true); c.lineWidth = 0.013; c.globalAlpha *= 0.55; c.strokeStyle = cols[3]; c.stroke(); c.globalAlpha /= 0.55;
+    c.beginPath(); run(-0.75, true); c.lineWidth = 0.01; c.strokeStyle = '#3a0c0655'; c.stroke();
+  };
   const hair = (c, o) => {
     const t = o.t || 0, mix = (a, b, u) => a + (b - a) * u, grey = ['#8b898e', '#a5a3a8', '#c3c1c5', '#f4f2f4aa'], brown = ['#2b1a16', '#38231c', '#472d23', '#a9786066'], koi = ['#8f2410', '#b83a17', '#d95f28', '#ffd9a8aa'], L = [];
-    const cols = o.sage ? grey : hairStyle === 'koi' ? koi : brown;
+    const cols = o.sage ? grey : hairStyle === 'koi' || hairStyle === 'curly' ? koi : brown;
     if (hairStyle === 'koi') {              // 鯉の色の、背びれへ流れるたてがみ（-x が体の側）
       for (let i = 0; i < 26; i++) { const u = i / 25, x = mix(-0.66, 0.6, u), y = -0.3 - Math.sin(Math.PI * mix(0.12, 0.88, u)) * 0.42, n = noise(i); L.push([x, y, x + 0.02, y - 0.34 - n * 0.06, x - 0.45, y - 0.42 - n * 0.1, x - 0.78 - n * 0.2, y - 0.08 + n * 0.2, 0.085, i * 2]); }
       for (const l of L) tuft(c, l, cols, t); return;
     }
-    const wave = hairStyle === 'wave';
+    const wave = hairStyle === 'wave', low = hairStyle === 'curly' ? -0.16 : 0.12;
     // 後ろ髪の土台
-    c.beginPath(); c.moveTo(-0.78, 0.12); c.bezierCurveTo(-0.96, -0.5, -0.66, -1.04, 0, -1.06); c.bezierCurveTo(0.66, -1.04, 0.96, -0.5, 0.78, 0.12); c.bezierCurveTo(0.74, -0.2, 0.62, -0.42, wave ? 0.5 : 0.46, wave ? -0.5 : -0.58); c.quadraticCurveTo(0.2, wave ? -0.5 : -0.78, 0, wave ? -0.5 : -0.8); c.quadraticCurveTo(-0.2, wave ? -0.5 : -0.78, wave ? -0.5 : -0.46, wave ? -0.5 : -0.58); c.bezierCurveTo(-0.62, -0.42, -0.74, -0.2, -0.78, 0.12); c.fillStyle = cols[0]; c.fill();
+    c.beginPath(); c.moveTo(-0.78, low); c.bezierCurveTo(-0.96, -0.5, -0.66, -1.04, 0, -1.06); c.bezierCurveTo(0.66, -1.04, 0.96, -0.5, 0.78, low); c.bezierCurveTo(0.74, Math.min(-0.2, low - 0.08), 0.62, -0.42, wave ? 0.5 : 0.46, wave ? -0.5 : -0.58); c.quadraticCurveTo(0.2, wave ? -0.5 : -0.78, 0, wave ? -0.5 : -0.8); c.quadraticCurveTo(-0.2, wave ? -0.5 : -0.78, wave ? -0.5 : -0.46, wave ? -0.5 : -0.58); c.bezierCurveTo(-0.62, -0.42, -0.74, Math.min(-0.2, low - 0.08), -0.78, low); c.fillStyle = cols[0]; c.fill();
     if (wave) {                             // くせ毛の前髪
       for (const d of [-1, 1]) for (let i = 0; i < 6; i++) { const u = i / 5; L.push([d * mix(0.24, 0.44, u), mix(-1.0, -0.9, u), d * mix(0.66, 0.7, u), mix(-1.0, -0.84, u), d * mix(0.94, 0.78, u), -0.42, d * mix(0.86, 0.66, u), mix(0.22, -0.02, u) + noise(i) * 0.06, 0.07, i]); }
       for (let i = 0; i < 17; i++) { const j = i * 7 % 17, u = j / 16, x = mix(-0.6, 0.6, u), n = noise(j + 5); L.push([x * 0.5 - 0.05, -1.05 + x * x * 0.2, x * 0.95 - 0.12, -0.9, x + 0.1, -0.5, x - 0.05 + n * 0.08, -0.26 + n * 0.17 - (Math.abs(x) < 0.15 ? 0.05 : 0), 0.062, j]); }
@@ -72,7 +86,7 @@ var Draw = (() => {
       const u = 1 - i / 12, n = noise(i + (d > 0 ? 20 : 0)); L.push([d * 0.015 + 0.02, -0.9 - u * 0.1, d * mix(0.2, 0.62, u), mix(-0.98, -1.16, u), d * mix(0.5, 1.02, u), mix(-0.62, -0.62, u), d * (mix(0.6, 0.82, u) + n * 0.04), mix(-0.14, 0.3, u) + n * 0.07, 0.07, i]);
     }
     if (!wave) L.push([0.02, -0.92, -0.12, -0.86, -0.36, -0.7, -0.45, -0.24, 0.06, 1], [0.03, -0.92, 0.16, -0.86, 0.38, -0.7, 0.47, -0.26, 0.06, 1], [-0.02, -0.9, -0.1, -0.78, -0.26, -0.6, -0.3, -0.3, 0.022, 2], [0.05, -0.9, 0.13, -0.8, 0.25, -0.62, 0.33, -0.36, 0.02, 2], [0.04, -0.9, 0.09, -0.75, 0.12, -0.55, 0.2, -0.38, 0.014, 0]);
-    for (const l of L) tuft(c, l, cols, t);
+    for (const l of L) (hairStyle === 'curly' ? curl : tuft)(c, l, cols, t);
     soft(c, -0.3, -0.84, 0.3, 0.06, o.sage ? '255,255,255' : '222,170,140', 0.38, -0.4); soft(c, 0.36, -0.82, 0.26, 0.05, o.sage ? '255,255,255' : '222,170,140', 0.26, 0.45);
   };
 
