@@ -69,11 +69,11 @@ var Draw = (() => {
   };
   // くるくるした房。通り道に沿って左右にうねらせ、毛先ほど大きく巻く
   const curl = (c, [x0, y0, x1, y1, x2, y2, x3, y3, w, k, calm = 0, flip = 0], cols, t) => {      // calm: 根元からここまではうねらせず、頭の丸みに沿わせる
-    const N = 30, P = [], big = w > 0.05, side = (x3 > 0 ? 1 : -1) * flip, ph = Math.floor(k / 2) * (flip ? 1.7 : 0.45) + (x3 > 0 ? 0 : 2.4), turns = flip ? 13 : calm ? 14.5 : 12,      // flip が 0 の房は、大きくゆるいウェーブ
+    const N = 30, P = [], big = w > 0.05, loose = calm && w < 0.075, side = (x3 > 0 ? 1 : -1) * flip, ph = Math.floor(k / 2) * (flip ? 1.7 : 0.45) + (x3 > 0 ? 0 : 2.4), turns = flip ? 13 : loose ? 10.5 : calm ? 14.5 : 12,      // flip が 0 の房は、大きくゆるいウェーブ。横の髪（loose）はさらにゆるく
       B = (a, b, d, e, u) => { const v = 1 - u; return v * v * v * a + 3 * v * v * u * b + 3 * v * u * u * d + u * u * u * e; };
     for (let i = 0; i <= N; i++) {
       const u = i / N, x = B(x0, x1, x2, x3, u), y = B(y0, y1, y2, y3, u), e = 0.01, tx = B(x0, x1, x2, x3, u + e) - x, ty = B(y0, y1, y2, y3, u + e) - y, n = Math.hypot(tx, ty) || 1;
-      const a = Math.sin(u * turns + ph + Math.sin(t * 1.4) * 0.25 * u) * (flip ? 0.078 : calm ? (0.096 - calm * 0.12) * (1 - u * 0.55) : 0.092) * Math.min(1, Math.max(0, u - calm) ** 2 * (calm ? 12 : 6)) * Math.min(1, w / 0.05), h = w * 0.8 * Math.min(1, 0.4 + u * 1.8) * Math.pow(1 - u, flip ? 0.62 : 0.8), v = flip ? Math.max(0, (u - 0.68) / 0.32) : 0, g = v * 4.2, R = big ? 0.045 : 0.035;
+      const a = Math.sin(u * turns + ph + Math.sin(t * 1.4) * 0.25 * u) * (flip ? 0.078 : loose ? 0.05 * (1 - u * 0.3) : calm ? (0.096 - calm * 0.12) * (1 - u * 0.55) : 0.092) * Math.min(1, Math.max(0, u - calm) ** 2 * (calm ? 12 : 6)) * Math.min(1, w / 0.05), h = w * 0.8 * Math.min(1, 0.4 + u * 1.8) * Math.pow(1 - u, flip ? 0.62 : 0.8), v = flip ? Math.max(0, (u - 0.68) / 0.32) : 0, g = v * 4.2, R = big ? 0.045 : 0.035;
       P.push([x - ty / n * a * (1 - v) + side * R * (1 - Math.cos(g)), y + tx / n * a * (1 - v) + R * (Math.sin(g) - v * 1.2), -ty / n * h, tx / n * h]);
     }
     P.forEach((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(N, i + 1)], h = Math.hypot(p[2], p[3]), dx = b[0] - a[0], dy = b[1] - a[1], n = Math.hypot(dx, dy) || 1; p[4] = -dy / n * h; p[5] = dx / n * h; });
