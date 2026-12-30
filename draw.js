@@ -60,7 +60,7 @@ var Draw = (() => {
     const N = 30, P = [], big = w > 0.05, side = (x3 > 0 ? 1 : -1) * flip, ph = Math.floor(k / 2) * 1.7 + (x3 > 0 ? 0 : 2.4), turns = 13, B = (a, b, d, e, u) => { const v = 1 - u; return v * v * v * a + 3 * v * v * u * b + 3 * v * u * u * d + u * u * u * e; };
     for (let i = 0; i <= N; i++) {
       const u = i / N, x = B(x0, x1, x2, x3, u), y = B(y0, y1, y2, y3, u), e = 0.01, tx = B(x0, x1, x2, x3, u + e) - x, ty = B(y0, y1, y2, y3, u + e) - y, n = Math.hypot(tx, ty) || 1;
-      const a = Math.sin(u * turns + ph + Math.sin(t * 1.4) * 0.25 * u) * 0.078 * Math.min(1, Math.max(0, u - calm) ** 2 * (calm ? 9 : 3.2)) * Math.min(1, w / 0.05), h = w * 0.8 * Math.min(1, 0.4 + u * 1.8) * Math.pow(1 - u, 0.42), v = flip ? Math.max(0, (u - 0.68) / 0.32) : 0, g = v * 4.2, R = big ? 0.045 : 0.035;
+      const a = Math.sin(u * turns + ph + Math.sin(t * 1.4) * 0.25 * u) * (flip ? 0.078 : 0.03) * Math.min(1, Math.max(0, u - calm) ** 2 * (calm ? 9 : 3.2)) * Math.min(1, w / 0.05), h = w * 0.8 * Math.min(1, 0.4 + u * 1.8) * Math.pow(1 - u, flip ? 0.62 : 0.8), v = flip ? Math.max(0, (u - 0.68) / 0.32) : 0, g = v * 4.2, R = big ? 0.045 : 0.035;
       P.push([x - ty / n * a * (1 - v) + side * R * (1 - Math.cos(g)), y + tx / n * a * (1 - v) + R * (Math.sin(g) - v * 1.2), -ty / n * h, tx / n * h]);
     }
     P.forEach((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(N, i + 1)], h = Math.hypot(p[2], p[3]), dx = b[0] - a[0], dy = b[1] - a[1], n = Math.hypot(dx, dy) || 1; p[4] = -dy / n * h; p[5] = dx / n * h; });
@@ -88,9 +88,9 @@ var Draw = (() => {
       }
       for (const d of [-1, 1]) {
         for (let i = 0; i < 9; i++) { const u = 1 - i / 8, n = noise(i + (d > 0 ? 20 : 0)); L.push([d * 0.01, -0.89 - u * 0.065, d * mix(0.27, 0.45, u), mix(-0.91, -0.96, u), d * mix(0.64, 0.87, u), mix(-0.6, -0.58, u), d * (mix(0.62, 0.64, u) + n * 0.03), mix(-0.12, -0.06, u) + n * 0.05, 0.07, i, mix(0.2, 0.7, u), 0]); }
-        for (let i = 0; i < 8; i++) {       // 頬へ内巻きに流れる横髪
-          const u = 1 - (i * 3 % 8) / 7, n = noise(i + (d > 0 ? 80 : 97));
-          L.push([d * mix(0.32, 0.5, u), mix(-0.72, -0.8, u), d * mix(0.62, 0.86, u), mix(-0.36, -0.46, u), d * mix(0.62, 0.88, u), mix(-0.06, 0.06, u), d * (mix(0.45, 0.39, u) + n * 0.03), mix(0.17, 0.22, u) - n * 0.03, 0.05, i, 0.72, 0]);
+        for (let i = 0; i < 10; i++) {      // 頬の横へまっすぐ下りる横髪。毛先は細く、長さは不ぞろい
+          const u = 1 - (i * 3 % 10) / 9, n = noise(i + (d > 0 ? 80 : 97));
+          L.push([d * mix(0.32, 0.5, u), mix(-0.72, -0.8, u), d * mix(0.62, 0.84, u), mix(-0.4, -0.5, u), d * mix(0.63, 0.82, u), mix(-0.12, -0.1, u), d * (mix(0.55, 0.65, u) + n * 0.03), mix(0.09, 0.18, u) + n * 0.1, 0.06, i, 0.6, 0]);
         }
         for (let i = 0; i < 7; i++) { const u = 1 - i / 6, n = noise(i + (d > 0 ? 40 : 60)), x = mix(0.07, 0.56, u); L.push([d * 0.015, -0.91 + (1 - u) * 0.03, d * mix(0.1, 0.34, u), mix(-0.87, -0.93, u), d * (x + 0.1), mix(-0.58, -0.62, u), d * (x + n * 0.05), mix(-0.15, -0.04, u) + n * 0.07, 0.062, i + (d > 0 ? 1 : 0)]); }
       }
