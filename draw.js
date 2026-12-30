@@ -119,7 +119,7 @@ var Draw = (() => {
     c.translate(0, 0.255);                  // 眉から鼻までの高さ
     const drop = o.brow * 0.15 - 0.075;
     for (const d of [-1, 1]) {
-      c.save(); c.translate(d * 0.34, 0.03); c.scale(d * 0.55, 0.73); c.rotate(0.12);                      // 右目として描く。+x が目じり
+      c.save(); c.translate(d * 0.3, 0.03); c.scale(d * 0.55, 0.73); c.rotate(0.12);                      // 右目として描く。+x が目じり
       const W = 0.262, open = o.blink ? 0 : 1 - o.lid * 0.55, up = -0.066 * open + 0.06 * (1 - open);
       soft(c, -0.1, -0.1, 0.32, 0.14, SH, 0.6); soft(c, 0.05, 0.12, 0.26, 0.07, SH, 0.26);
       const top = (k = 0) => c.bezierCurveTo(-0.14, up * 1.5 - 0.02 + k, 0.08, up * 1.5 - 0.01 + k, W, -0.035 + k * 0.4);
