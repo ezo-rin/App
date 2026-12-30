@@ -48,7 +48,7 @@ var Draw = (() => {
   const scale = (sick) => sick ? ['#3f452b', '#7d8159', '#b0b088', '#d3d0ae'] : ['#7d2c14', '#cf6428', '#e9a566', '#f0dcbb'];      // 体の色（上から下）
 
   // 髪。根元から毛先へ細くなる房を重ねる。[根元x,y, 通る点1, 通る点2, 毛先x,y, 太さ, 色番号]
-  let hairStyle = 'curly', hairColor = 'lavender';
+  let hairStyle = 'curly', hairColor = 'navy';
   // 髪色。top: 上の房3色とつや, under: 下の層, shade: 額に落ちる影, shine: てっぺんのつや, line: 房のきわ
   const HAIR = {
     redbrown: { top: ['#43150f', '#5e2015', '#7c311d', '#cf835899'], under: ['#3a120d', '#511b12', '#6b2918', '#b0684866'], shade: '140,70,50', shine: '214,130,92', line: '#3a0c0655' },
