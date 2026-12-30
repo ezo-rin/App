@@ -60,7 +60,7 @@ var Draw = (() => {
     const N = 30, P = [], big = w > 0.05, side = x3 > 0 ? 1 : -1, ph = Math.floor(k / 2) * 1.7 + (x3 > 0 ? 0 : 2.4), turns = 13, B = (a, b, d, e, u) => { const v = 1 - u; return v * v * v * a + 3 * v * v * u * b + 3 * v * u * u * d + u * u * u * e; };
     for (let i = 0; i <= N; i++) {
       const u = i / N, x = B(x0, x1, x2, x3, u), y = B(y0, y1, y2, y3, u), e = 0.01, tx = B(x0, x1, x2, x3, u + e) - x, ty = B(y0, y1, y2, y3, u + e) - y, n = Math.hypot(tx, ty) || 1;
-      const a = Math.sin(u * turns + ph + Math.sin(t * 1.4) * 0.25 * u) * 0.078 * Math.min(1, u * 1.3) * Math.min(1, w / 0.05), h = w * 0.8 * Math.min(1, 0.4 + u * 1.8) * Math.pow(1 - u, 0.42), v = Math.max(0, (u - 0.68) / 0.32), g = v * 4.2, R = big ? 0.085 : 0.035;
+      const a = Math.sin(u * turns + ph + Math.sin(t * 1.4) * 0.25 * u) * 0.078 * Math.min(1, u * 1.3) * Math.min(1, w / 0.05), h = w * 0.8 * Math.min(1, 0.4 + u * 1.8) * Math.pow(1 - u, 0.42), v = Math.max(0, (u - 0.68) / 0.32), g = v * 4.2, R = big ? 0.045 : 0.035;
       P.push([x - ty / n * a * (1 - v) + side * R * (1 - Math.cos(g)), y + tx / n * a * (1 - v) + R * (Math.sin(g) - v * 1.2), -ty / n * h, tx / n * h]);
     }
     P.forEach((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(N, i + 1)], h = Math.hypot(p[2], p[3]), dx = b[0] - a[0], dy = b[1] - a[1], n = Math.hypot(dx, dy) || 1; p[4] = -dy / n * h; p[5] = dx / n * h; });
@@ -77,6 +77,18 @@ var Draw = (() => {
       for (const l of L) tuft(c, l, cols, t); return;
     }
     const wave = hairStyle === 'wave', low = hairStyle === 'curly' ? -0.16 : 0.12;
+    if (hairStyle === 'curly') {            // 前髪を額に下ろす。生え際は影でなじませ、横は顔に沿わせる
+      soft(c, 0, -0.62, 0.64, 0.36, o.sage ? '150,112,100' : '168,72,40', 0.6, 0, 0.3);
+      c.beginPath(); c.moveTo(-0.74, -0.2); c.bezierCurveTo(-0.88, -0.56, -0.62, -1.05, 0, -1.06); c.bezierCurveTo(0.62, -1.05, 0.88, -0.56, 0.74, -0.2); c.bezierCurveTo(0.68, -0.4, 0.4, -0.6, 0.08, -0.62); c.quadraticCurveTo(0, -0.66, -0.08, -0.62); c.bezierCurveTo(-0.4, -0.6, -0.68, -0.4, -0.74, -0.2); c.fillStyle = cols[0]; c.fill();
+      for (const d of [-1, 1]) {
+        for (let i = 0; i < 9; i++) { const u = 1 - i / 8, n = noise(i + (d > 0 ? 20 : 0)); L.push([d * 0.02, -0.94 - u * 0.08, d * mix(0.3, 0.56, u), mix(-1.02, -1.14, u), d * mix(0.66, 0.9, u), mix(-0.66, -0.6, u), d * (mix(0.62, 0.72, u) + n * 0.03), mix(-0.12, 0.2, u) + n * 0.08, 0.07, i]); }
+        for (let i = 0; i < 7; i++) { const u = 1 - i / 6, n = noise(i + (d > 0 ? 40 : 60)), x = mix(0.07, 0.56, u); L.push([d * 0.015, -0.97 + (1 - u) * 0.05, d * mix(0.1, 0.34, u), mix(-0.92, -1.02, u), d * (x + 0.1), mix(-0.66, -0.7, u), d * (x + n * 0.05), mix(-0.27, -0.13, u) + n * 0.09, 0.062, i + (d > 0 ? 1 : 0)]); }
+      }
+      L.push([0.0, -0.94, -0.03, -0.84, 0.07, -0.62, -0.03, -0.36, 0.05, 2], [0.02, -0.94, 0.06, -0.8, 0.02, -0.6, 0.1, -0.42, 0.03, 1]);
+      for (const l of L) curl(c, l, cols, t);
+      soft(c, -0.32, -0.86, 0.3, 0.06, o.sage ? '255,255,255' : '255,190,140', 0.34, -0.4); soft(c, 0.36, -0.84, 0.26, 0.05, o.sage ? '255,255,255' : '255,190,140', 0.24, 0.45);
+      return;
+    }
     // 後ろ髪の土台
     c.beginPath(); c.moveTo(-0.78, low); c.bezierCurveTo(-0.96, -0.5, -0.66, -1.04, 0, -1.06); c.bezierCurveTo(0.66, -1.04, 0.96, -0.5, 0.78, low); c.bezierCurveTo(0.74, Math.min(-0.2, low - 0.08), 0.62, -0.42, wave ? 0.5 : 0.46, wave ? -0.5 : -0.58); c.quadraticCurveTo(0.2, wave ? -0.5 : -0.78, 0, wave ? -0.5 : -0.8); c.quadraticCurveTo(-0.2, wave ? -0.5 : -0.78, wave ? -0.5 : -0.46, wave ? -0.5 : -0.58); c.bezierCurveTo(-0.62, -0.42, -0.74, Math.min(-0.2, low - 0.08), -0.78, low); c.fillStyle = cols[0]; c.fill();
     if (wave) {                             // くせ毛の前髪
