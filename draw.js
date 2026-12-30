@@ -47,6 +47,35 @@ var Draw = (() => {
   const noise = (i) => { const v = Math.sin(i * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
   const scale = (sick) => sick ? ['#3f452b', '#7d8159', '#b0b088', '#d3d0ae'] : ['#7d2c14', '#cf6428', '#e9a566', '#f0dcbb'];      // 体の色（上から下）
 
+  // 髪。根元から毛先へ細くなる房を重ねる。[根元x,y, 通る点1, 通る点2, 毛先x,y, 太さ, 色番号]
+  let hairStyle = 'center';
+  const tuft = (c, [x0, y0, x1, y1, x2, y2, x3, y3, w, k], cols, t) => {
+    const m = Math.sin(t * 1.6 + x3 * 5) * 0.014, dx = x2 - x0, dy = y2 - y0, q = w / (Math.hypot(dx, dy) || 1), nx = -dy * q, ny = dx * q; x3 += m;
+    c.beginPath(); c.moveTo(x0 + nx * 0.5, y0 + ny * 0.5); c.bezierCurveTo(x1 + nx, y1 + ny, x2 + nx, y2 + ny, x3, y3); c.bezierCurveTo(x2 - nx, y2 - ny, x1 - nx, y1 - ny, x0 - nx * 0.5, y0 - ny * 0.5); c.closePath();
+    c.fillStyle = cols[k % 3]; c.fill();
+    c.beginPath(); c.moveTo(x0, y0); c.bezierCurveTo(x1 + nx * 0.3, y1 + ny * 0.3, x2 + nx * 0.3, y2 + ny * 0.3, x3, y3); c.lineWidth = 0.008; c.strokeStyle = cols[3]; c.stroke();
+  };
+  const hair = (c, o) => {
+    const t = o.t || 0, mix = (a, b, u) => a + (b - a) * u, grey = ['#8b898e', '#a5a3a8', '#c3c1c5', '#f4f2f4aa'], brown = ['#2b1a16', '#38231c', '#472d23', '#a9786066'], koi = ['#8f2410', '#b83a17', '#d95f28', '#ffd9a8aa'], L = [];
+    const cols = o.sage ? grey : hairStyle === 'koi' ? koi : brown;
+    if (hairStyle === 'koi') {              // 鯉の色の、背びれへ流れるたてがみ（-x が体の側）
+      for (let i = 0; i < 26; i++) { const u = i / 25, x = mix(-0.66, 0.6, u), y = -0.3 - Math.sin(Math.PI * mix(0.12, 0.88, u)) * 0.42, n = noise(i); L.push([x, y, x + 0.02, y - 0.34 - n * 0.06, x - 0.45, y - 0.42 - n * 0.1, x - 0.78 - n * 0.2, y - 0.08 + n * 0.2, 0.085, i * 2]); }
+      for (const l of L) tuft(c, l, cols, t); return;
+    }
+    const wave = hairStyle === 'wave';
+    // 後ろ髪の土台
+    c.beginPath(); c.moveTo(-0.78, 0.12); c.bezierCurveTo(-0.96, -0.5, -0.66, -1.04, 0, -1.06); c.bezierCurveTo(0.66, -1.04, 0.96, -0.5, 0.78, 0.12); c.bezierCurveTo(0.74, -0.2, 0.62, -0.42, wave ? 0.5 : 0.46, wave ? -0.5 : -0.58); c.quadraticCurveTo(0.2, wave ? -0.5 : -0.78, 0, wave ? -0.5 : -0.8); c.quadraticCurveTo(-0.2, wave ? -0.5 : -0.78, wave ? -0.5 : -0.46, wave ? -0.5 : -0.58); c.bezierCurveTo(-0.62, -0.42, -0.74, -0.2, -0.78, 0.12); c.fillStyle = cols[0]; c.fill();
+    if (wave) {                             // くせ毛の前髪
+      for (const d of [-1, 1]) for (let i = 0; i < 6; i++) { const u = i / 5; L.push([d * mix(0.24, 0.44, u), mix(-1.0, -0.9, u), d * mix(0.66, 0.7, u), mix(-1.0, -0.84, u), d * mix(0.94, 0.78, u), -0.42, d * mix(0.86, 0.66, u), mix(0.22, -0.02, u) + noise(i) * 0.06, 0.07, i]); }
+      for (let i = 0; i < 17; i++) { const j = i * 7 % 17, u = j / 16, x = mix(-0.6, 0.6, u), n = noise(j + 5); L.push([x * 0.5 - 0.05, -1.05 + x * x * 0.2, x * 0.95 - 0.12, -0.9, x + 0.1, -0.5, x - 0.05 + n * 0.08, -0.26 + n * 0.17 - (Math.abs(x) < 0.15 ? 0.05 : 0), 0.062, j]); }
+    } else for (const d of [-1, 1]) for (let i = 0; i < 13; i++) {       // 真ん中分け。額の両側へ流す
+      const u = 1 - i / 12, n = noise(i + (d > 0 ? 20 : 0)); L.push([d * 0.015 + 0.02, -0.9 - u * 0.1, d * mix(0.2, 0.62, u), mix(-0.98, -1.16, u), d * mix(0.5, 1.02, u), mix(-0.62, -0.62, u), d * (mix(0.6, 0.82, u) + n * 0.04), mix(-0.14, 0.3, u) + n * 0.07, 0.07, i]);
+    }
+    if (!wave) L.push([0.02, -0.92, -0.12, -0.86, -0.36, -0.7, -0.45, -0.24, 0.06, 1], [0.03, -0.92, 0.16, -0.86, 0.38, -0.7, 0.47, -0.26, 0.06, 1], [-0.02, -0.9, -0.1, -0.78, -0.26, -0.6, -0.3, -0.3, 0.022, 2], [0.05, -0.9, 0.13, -0.8, 0.25, -0.62, 0.33, -0.36, 0.02, 2], [0.04, -0.9, 0.09, -0.75, 0.12, -0.55, 0.2, -0.38, 0.014, 0]);
+    for (const l of L) tuft(c, l, cols, t);
+    soft(c, -0.3, -0.84, 0.3, 0.06, o.sage ? '255,255,255' : '222,170,140', 0.38, -0.4); soft(c, 0.36, -0.82, 0.26, 0.05, o.sage ? '255,255,255' : '222,170,140', 0.26, 0.45);
+  };
+
   // 顔。魚の頭に、切れ長の目の美形が浮かぶ。中では頭の半径を 1 として描く
   const face = (c, r, o) => {
     const SH = o.sick ? '84,92,58' : '128,78,66', DARK = o.sick ? '34,40,22' : '58,28,28', LIT = o.sick ? '238,240,214' : '255,246,236', G = (o.span || r) / r;
@@ -100,7 +129,7 @@ var Draw = (() => {
       curve(c, [-0.06, 0.078, 0.1, 0.078, W - 0.01, 0.0], 0.012, `rgba(${DARK},.7)`);
       // まっすぐで凛々しい眉
       c.rotate(-0.06); c.scale(1.175, 1.175);                 // 眉は目より大きめのまま
-      c.beginPath(); c.moveTo(-0.235, -0.165 + drop); c.quadraticCurveTo(0.05, -0.275 + drop * 0.5, 0.33, -0.18); c.quadraticCurveTo(0.06, -0.212 + drop * 0.5, -0.235, -0.115 + drop); c.closePath(); c.fillStyle = o.sage ? '#a9a6a8' : '#1c1112ee'; c.fill();
+      c.beginPath(); c.moveTo(-0.235, -0.165 + drop); c.quadraticCurveTo(0.05, -0.275 + drop * 0.5, 0.33, -0.18); c.quadraticCurveTo(0.06, -0.212 + drop * 0.5, -0.235, -0.115 + drop); c.closePath(); c.fillStyle = o.sage ? '#b9b6b8' : '#7a5545c8'; c.fill();
       c.restore();
     }
     // 細く通った鼻筋。片側にだけ影を落とす
@@ -124,6 +153,7 @@ var Draw = (() => {
       }
     }
     for (const d of [-1, 1]) soft(c, d * W * (m > 0.05 ? 0.93 : 1), my - (d > 0 ? 0.008 : 0.002), 0.034, 0.026, ink, m > 0.05 ? 0.6 : 0.95, 0, 0.15);        // 口角
+    if (!o.egg) hair(c, o);
     c.restore();
   };
 
@@ -134,7 +164,7 @@ var Draw = (() => {
       oval(c, 0, r * 1.05, r * 0.95, r * 0.16, '#0004');
       oval(c, 0, 0, r * 0.9, r * 1.08, grad(c, -r, r, '#fff0c4dd', '#e88a4add'));
       oval(c, 0, r * 0.12, r * 0.6, r * 0.7, '#c9502f55');
-      c.save(); c.translate(0, r * 0.15); c.globalAlpha = 0.5; face(c, r * 0.45, { ...o, blink: true, mouth: 0, t }); c.restore();
+      c.save(); c.translate(0, r * 0.15); c.globalAlpha = 0.5; face(c, r * 0.45, { ...o, blink: true, mouth: 0, t, egg: true }); c.restore();
       oval(c, -r * 0.35, -r * 0.55, r * 0.13, r * 0.25, '#ffffffcc', 0.6);
       c.restore(); return;
     }
@@ -185,5 +215,5 @@ if (sage) for (const d of [-1, 1]) for (let i = 0; i < 7; i++) curve(c, [d * r *
     c.restore();
   };
 
-  return { water, weeds, sand, beast, oval };
+  return { setHair: (k) => { hairStyle = k; }, water, weeds, sand, beast, oval };
 })();
