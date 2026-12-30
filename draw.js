@@ -107,16 +107,23 @@ var Draw = (() => {
     soft(c, 0.1, 0.24, 0.085, 0.34, SH, 0.36, 0.06); soft(c, -0.12, -0.02, 0.06, 0.2, SH, 0.28, 0.15); soft(c, 0.1, -0.06, 0.07, 0.17, SH, 0.26, -0.15);
     soft(c, -0.012, 0.2, 0.045, 0.36, LIT, 0.95); soft(c, 0, 0.52, 0.17, 0.05, SH, 0.75); soft(c, -0.01, 0.42, 0.05, 0.045, '255,255,255', 0.85);
     for (const d of [-1, 1]) { oval(c, d * 0.052, 0.492, 0.026, 0.011, `rgba(${DARK},.85)`, d * -0.3); curve(c, [d * 0.108, 0.415, d * 0.137, 0.47, d * 0.092, 0.495], 0.013, `rgba(${DARK},.5)`); }
-    // 薄い唇
-    const m = o.mouth, my = 0.76, h = 0.012 + 0.095 * m, W = 0.2 - 0.045 * m, lipU = o.sick ? '#8f8a6a' : '#b06a66', lipD = o.sick ? '#b9b592' : '#dc9a92';
-    soft(c, 0, my + 0.085 + h * 1.6, 0.12, 0.035, SH, 0.6);
-    c.beginPath(); c.moveTo(-W, my); c.quadraticCurveTo(-W * 0.45, my - 0.02 - h * 0.5, -0.03, my - 0.027 - h * 0.5); c.quadraticCurveTo(0, my - 0.018 - h * 0.5, 0.03, my - 0.027 - h * 0.5); c.quadraticCurveTo(W * 0.45, my - 0.02 - h * 0.5, W, my - 0.012); c.quadraticCurveTo(W * 0.4, my + 0.048 + h * 1.7, 0, my + 0.047 + h * 1.7); c.quadraticCurveTo(-W * 0.45, my + 0.048 + h * 1.7, -W, my);
-    c.fillStyle = grad(c, my - 0.05 - h * 0.5, my + 0.08 + h * 1.6, lipU, lipD); c.fill();
+    // 口。唇は輪郭を描かず淡くぼかし、波打つ合わせ目と、濃くにじむ口角で見せる
+    const m = o.mouth, my = 0.76, h = 0.012 + 0.095 * m, W = 0.225 - 0.05 * m, lip = o.sick ? '168,160,118' : '226,142,122', ink = o.sick ? '58,52,30' : '92,40,34';
+    soft(c, 0, my + 0.092 + h * 1.8, 0.13, 0.028, SH, 0.4);
+    soft(c, 0, my - 0.02 - h * 0.6, W * 1.05, 0.036 + h * 0.4, lip, 0.6); soft(c, 0, my + 0.03 + h * 1.3, W * 1.05, 0.05 + h * 0.5, lip, 0.8);
+    soft(c, -0.01, my + 0.04 + h * 1.6, 0.09, 0.016, LIT, 0.7);
     if (m > 0.05) {
-      c.save(); c.beginPath(); c.moveTo(-W * 0.86, my + 0.002); c.quadraticCurveTo(0, my - h * 0.85, W * 0.86, my - 0.004); c.quadraticCurveTo(0, my + 0.03 + h * 2.4, -W * 0.86, my + 0.002); c.fillStyle = '#3a1014'; c.fill(); c.clip();
-      oval(c, 0, my - h * 0.42, W * 0.6, h * 0.4, '#fbf4ee'); soft(c, 0, my + h * 1.3, W * 0.6, h * 0.6, '206,96,96', 0.9); c.restore();
-    } else { c.beginPath(); c.moveTo(-W - 0.035, my + 0.012); c.quadraticCurveTo(-W, my - 0.004, -W * 0.5, my + 0.004); c.quadraticCurveTo(-0.03, my - 0.004, 0, my + 0.01); c.quadraticCurveTo(0.04, my - 0.006, W * 0.6, my + 0.004); c.quadraticCurveTo(W, my - 0.008, W + 0.04, my - 0.034); c.lineWidth = 0.018; c.strokeStyle = '#3f171a'; c.stroke(); }
-    soft(c, -0.02, my + 0.026 + h * 1.6, 0.07, 0.01, '255,255,255', 0.6);
+      c.save(); c.beginPath(); c.moveTo(-W * 0.92, my + 0.002); c.bezierCurveTo(-W * 0.5, my - h * 0.75, -W * 0.2, my - h * 0.7, 0, my - h * 0.5); c.bezierCurveTo(W * 0.2, my - h * 0.7, W * 0.5, my - h * 0.75, W * 0.92, my - 0.004); c.quadraticCurveTo(0, my + 0.02 + h * 2.3, -W * 0.92, my + 0.002); c.fillStyle = `rgb(${o.sick ? '44,38,22' : '66,22,22'})`; c.fill(); c.clip();
+      oval(c, 0, my - h * 0.4, W * 0.55, h * 0.34, '#f6ece4'); soft(c, 0, my + h * 1.25, W * 0.6, h * 0.55, '206,104,98', 0.85); c.restore();
+    } else {
+      // 真ん中が少し太く、両端に向かってゆるく波打つ線
+      for (const [t, k] of [[0.017, 0.22], [0.009, 0.45], [0.003, 0.95]]) {
+        c.beginPath(); c.moveTo(-W, my - 0.006 - t); c.bezierCurveTo(-W * 0.8, my + 0.012 - t, -W * 0.62, my - 0.012 - t, -W * 0.42, my - 0.01 - t); c.bezierCurveTo(-W * 0.22, my - 0.008 - t, -W * 0.14, my + 0.006 - t, 0, my + 0.005 - t); c.bezierCurveTo(W * 0.16, my + 0.004 - t, W * 0.26, my - 0.012 - t, W * 0.44, my - 0.008 - t); c.bezierCurveTo(W * 0.64, my - 0.004 - t, W * 0.8, my + 0.008 - t, W, my - 0.012 - t);
+        c.lineTo(W, my - 0.004 + t); c.bezierCurveTo(W * 0.8, my + 0.014 + t, W * 0.6, my + 0.006 + t, W * 0.42, my + 0.003 + t); c.bezierCurveTo(W * 0.24, my + 0.002 + t, W * 0.14, my + 0.019 + t, -W * 0.04, my + 0.019 + t); c.bezierCurveTo(-W * 0.2, my + 0.018 + t, -W * 0.28, my + 0.002 + t, -W * 0.44, my + 0.0 + t); c.bezierCurveTo(-W * 0.64, my + 0.0 + t, -W * 0.8, my + 0.018 + t, -W, my + 0.002 + t); c.closePath();
+        c.fillStyle = `rgba(${ink},${k})`; c.fill();
+      }
+    }
+    for (const d of [-1, 1]) soft(c, d * W * (m > 0.05 ? 0.93 : 1), my - (d > 0 ? 0.008 : 0.002), 0.034, 0.026, ink, m > 0.05 ? 0.6 : 0.95, 0, 0.15);        // 口角
     c.restore();
   };
 
