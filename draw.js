@@ -79,7 +79,7 @@ var Draw = (() => {
     const wave = hairStyle === 'wave', low = hairStyle === 'curly' ? -0.16 : 0.12;
     if (hairStyle === 'curly') {            // 前髪を額に下ろす。生え際は影でなじませ、横は顔に沿わせる
       soft(c, 0, -0.5, 0.64, 0.34, o.sage ? '150,112,100' : '140,70,50', 0.55, 0, 0.3);
-      c.beginPath(); c.moveTo(-0.74, -0.2); c.bezierCurveTo(-0.84, -0.62, -0.46, -1.07, 0, -1.07); c.bezierCurveTo(0.46, -1.07, 0.84, -0.62, 0.74, -0.2); c.bezierCurveTo(0.7, -0.44, 0.5, -0.78, 0, -0.82); c.bezierCurveTo(-0.5, -0.78, -0.7, -0.44, -0.74, -0.2); c.fillStyle = cols[0]; c.fill();
+      c.beginPath(); c.moveTo(-0.74, -0.2); c.bezierCurveTo(-0.78, -0.62, -0.44, -1.07, 0, -1.07); c.bezierCurveTo(0.44, -1.07, 0.78, -0.62, 0.74, -0.2); c.bezierCurveTo(0.7, -0.44, 0.5, -0.78, 0, -0.82); c.bezierCurveTo(-0.5, -0.78, -0.7, -0.44, -0.74, -0.2); c.fillStyle = cols[0]; c.fill();
       // 下の層。長さのばらばらな細い毛を重ね、生え際を塗りの縁ではなく毛でつくる
       const under = o.sage ? ['#77757b', '#8d8b91', '#a3a1a7', '#d8d6da88'] : ['#3a120d', '#511b12', '#6b2918', '#b0684866'];
       for (let i = 0; i < 90; i++) {
@@ -87,7 +87,7 @@ var Draw = (() => {
         tuft(c, [x * 0.45, -0.98 + a * 0.1, x * 0.8, -0.9 + a * 0.12, x * 1.08 + s, -0.68 + a * 0.12, x + s * 1.3, y, 0.02 + n2 * 0.012, j], under, t);
       }
       for (const d of [-1, 1]) {
-        for (let i = 0; i < 9; i++) { const u = 1 - i / 8, n = noise(i + (d > 0 ? 20 : 0)); L.push([d * 0.01, -0.93 - u * 0.1, d * mix(0.27, 0.41, u), mix(-0.96, -1.03, u), d * mix(0.64, 0.88, u), mix(-0.62, -0.58, u), d * (mix(0.62, 0.72, u) + n * 0.03), mix(-0.12, 0.2, u) + n * 0.08, 0.07, i]); }
+        for (let i = 0; i < 9; i++) { const u = 1 - i / 8, n = noise(i + (d > 0 ? 20 : 0)); L.push([d * 0.01, -0.93 - u * 0.1, d * mix(0.27, 0.4, u), mix(-0.96, -1.03, u), d * mix(0.62, 0.79, u), mix(-0.62, -0.6, u), d * (mix(0.61, 0.67, u) + n * 0.03), mix(-0.12, 0.2, u) + n * 0.08, 0.07, i]); }
         for (let i = 0; i < 7; i++) { const u = 1 - i / 6, n = noise(i + (d > 0 ? 40 : 60)), x = mix(0.07, 0.56, u); L.push([d * 0.015, -0.97 + (1 - u) * 0.05, d * mix(0.1, 0.34, u), mix(-0.92, -1.02, u), d * (x + 0.1), mix(-0.58, -0.62, u), d * (x + n * 0.05), mix(-0.15, -0.04, u) + n * 0.07, 0.062, i + (d > 0 ? 1 : 0)]); }
       }
       for (let i = 0; i < 34; i++) {
