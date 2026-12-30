@@ -141,9 +141,23 @@ var Synth = (() => {
     return b;
   };
 
+  // 声の高さを変えずに、x の a〜b を want サンプルに伸ばす。波の形が合う場所を選んで重ねていく
+  const stretch = (x, a, b, want) => {
+    const have = b - a, W = 960, H = 480;
+    if (want <= have || have < W * 2) return x.subarray(0, Math.min(b, a + want));
+    const y = new Float32Array(a + want + W); y.set(x.subarray(0, a + H));
+    let from = a;                                       // 直前に使った場所
+    for (let at = a; at < a + want; at += H) {
+      const aim = a + Math.min(1, (at - a) / want) * (have - W); let best = -Infinity, pick = a;
+      if (at > a) for (let q = Math.max(a, aim - 170) | 0; q < Math.min(b - W, aim + 170); q += 3) { let c = 0, e = 1e-6; for (let j = 0; j < H; j += 4) { const v = x[q + j]; c += v * x[from + H + j]; e += v * v; } c /= Math.sqrt(e); if (c > best) { best = c; pick = q; } }
+      for (let j = 0; j < W; j++) { const w = j < H ? (at === a ? 1 : j / H) : 1; y[at + j] = (j < H ? y[at + j] * (1 - w) : 0) + (x[pick + j] || 0) * w; }
+      from = pick;
+    }
+    return y.subarray(0, a + want);
+  };
   // 本人の録音（bank）をつないで話す。bank.units[かな] = { x: 波形, on: 母音の始まり, f0: 声の高さ }
   const speakWith = (kana, bank, o = STYLES.real) => {
-    const MS = RATE / 1000, U = bank.units, seq = parse(kana), out = new Float32Array(Math.ceil(RATE * (1 + seq.length * 0.42 + seq.reduce((s, m) => s + (m.pause || 0), 0) / 1000 + 1)));
+    const MS = RATE / 1000, U = bank.units, seq = parse(kana), out = new Float32Array(Math.ceil(RATE * (1 + seq.length * 0.7 + seq.reduce((s, m) => s + (m.pause || 0), 0) / 500 + 1)));
     const plain = { ゃ: 'や', ゅ: 'ゆ', ょ: 'よ', ぁ: 'あ', ぃ: 'い', ぅ: 'う', ぇ: 'え', ぉ: 'お', を: 'お', ぢ: 'じ', づ: 'ず', ゔ: 'ぶ' };
     const LONG = [[/^は[ーぁあ]+$/, 'はぁ'], [/^ふん$/, 'ふん'], [/^へ[ーえぇ]+$/, 'へえ'], [/^あー+$/, 'あー'], [/^んー+$/, 'んー']];
     const whole = (x, gain) => { const n = Math.min(x.length, out.length - at | 0), f = 8 * MS; for (let j = 0; j < n; j++) out[(at | 0) + j] = x[j] * gain * Math.min(1, j / f, (n - j) / (f * 6)); at += n; };
@@ -156,17 +170,17 @@ var Synth = (() => {
         const w = seq.slice(i, e).map((q) => q.k).join(''), hit = LONG.find(([re, k]) => re.test(w) && U[k]);
         if (hit) { whole(U[hit[1]].x, 0.9); joined = false; i = e - 1; continue; }
       }
-      if (m.pause) { at += m.pause * MS * o.slow; since = 0; joined = false; continue; }
+      if (m.pause) { at += m.pause * MS * o.rest; since = 0; joined = false; continue; }
       if (m.stop) { at += 85 * MS * o.slow; joined = false; continue; }
       const small = m.glide || (['sh', 'ch', 'j'].includes(m.c) && m.v !== 'i') ? { a: 'ゃ', u: 'ゅ', o: 'ょ' }[m.v] : '';
       const u = U[m.nasal ? 'ん' : m.k + (small || '')] || U[m.k === 'ー' || m.k === '~' || m.k === '〜' ? { a: 'あ', i: 'い', u: 'う', e: 'え', o: 'お' }[m.v] : plain[m.k] || m.k] || U['ん'];
       let more = 0; while (seq[i + 1] && seq[i + 1].c === '' && seq[i + 1].v === m.v && !seq[i + 1].pause) { more++; i++; }   // のばす音は、つなぎ直さず母音を長く使う
       const last = seq[i].last, ask = seq[i].ask, down = Math.max(0.92, 1.03 - since * 0.006); since += 1 + more;
       const k0 = Math.min(1.14, Math.max(0.88, o.f0 / u.f0 * down * (0.95 + 0.12 * (m.hi ?? 0.5))));
-      const vowel = (m.mute ? 12 : last ? 165 : 88) * o.slow + more * 85 * o.slow, want = (u.on + vowel * MS) | 0, len = Math.min(u.x.length - 2, want);
+      const vowel = (m.mute ? 12 : last ? 165 : 88) * o.slow + more * 85 * o.slow, body = u.on + 12 * MS | 0, room = u.x.length - 2 - body, src = stretch(u.x, body, body + Math.round(room * (last ? 0.95 : 0.7)), Math.max(1, vowel * MS - 12 * MS | 0)), len = src.length - 1;
       const from = m.c === '' && !m.nasal && joined ? Math.max(0, u.on - 10 * MS) : 0;          // 母音どうしは立ち上がりを省いて滑らかに
       const n = Math.floor((len - from) / k0), y = new Float32Array(n);
-      for (let j = 0, p = from; j < n && p < len; j++) { const a = p | 0; y[j] = u.x[a] + (u.x[a + 1] - u.x[a]) * (p - a); p += k0 * (ask ? 1 + 0.16 * (j / n) ** 2 : last ? 1 - 0.07 * (j / n) : 1); }
+      for (let j = 0, p = from; j < n && p < len; j++) { const a = p | 0; y[j] = src[a] + (src[a + 1] - src[a]) * (p - a); p += k0 * (ask ? 1 + 0.16 * (j / n) ** 2 : last ? 1 - 0.07 * (j / n) : 1); }
       const soft = m.c === '' || m.nasal || 'nmrywgzdbj'.includes(m.c), f = (joined ? (soft ? 26 : 9) : 3) * MS | 0;
       let pos = Math.max(0, Math.round(at - (joined ? f : 0)));
       if (joined && soft) {                    // 波の山がそろう位置を探してからつなぐ
@@ -192,7 +206,7 @@ var Synth = (() => {
   };
 
   const STYLES = {
-    real: { slow: 1.35, f0: 80, dark: 9000, tank: 0.1 },
+    real: { slow: 1.85, rest: 1.8, f0: 80, dark: 9000, tank: 0.1 },
     oyaji: { f0: 98, tract: 0.93, slow: 1.12, rough: 0.022, creak: 0.16, breath: 0.09, wobble: 0.012, dark: 5200, tank: 0.2 },
     kobito: { f0: 205, tract: 1.2, slow: 0.95, rough: 0.012, creak: 0, breath: 0.05, wobble: 0.02, dark: 7000, tank: 0.22 },
   };

@@ -51,33 +51,35 @@ var Draw = (() => {
   const face = (c, r, o) => {
     const DARK = o.sick ? '38,42,20' : '74,24,10', LIT = o.sick ? '236,236,206' : '255,232,200', G = (o.span || r) / r, old = !o.young;
     c.save(); c.scale(r, r);
-    c.beginPath(); c.moveTo(0, -0.98); c.bezierCurveTo(0.66, -1, 1.12, -0.6, 1.12, -0.04); c.bezierCurveTo(1.12, 0.46, 0.76, 0.98, 0, 0.98); c.bezierCurveTo(-0.76, 0.98, -1.12, 0.5, -1.12, -0.04); c.bezierCurveTo(-1.12, -0.6, -0.66, -1, 0, -0.98);
+    c.beginPath(); c.moveTo(0, -0.98); c.bezierCurveTo(0.7, -1, 1.16, -0.56, 1.14, -0.08); c.bezierCurveTo(1.12, 0.42, 0.62, 1.0, 0, 1.0); c.bezierCurveTo(-0.62, 1.0, -1.12, 0.46, -1.14, -0.08); c.bezierCurveTo(-1.16, -0.56, -0.7, -1, 0, -0.98);
     c.fillStyle = grad(c, -G, G * 1.07, ...scale(o.sick)); c.fill();
     c.save(); c.clip();
     // 肌の明るさと、頭の丸み
-    soft(c, 0, 0.2, 1.05, 0.95, o.sick ? '205,204,166' : '240,190,140', 0.95, 0, 0.3);
+    soft(c, 0, 0.3, 0.95, 0.85, o.sick ? '205,204,166' : '244,196,146', 0.85, 0, 0.15);
     soft(c, 0, -0.5, 0.62, 0.3, LIT, 0.5); soft(c, 0, -1.02, 1.1, 0.5, o.sick ? '66,72,40' : '142,42,14', 0.85);
     soft(c, 0, 1.12, 1.0, 0.4, DARK, 0.42); soft(c, 1.2, 0.15, 0.4, 0.95, DARK, 0.5); soft(c, -1.2, 0.15, 0.4, 0.95, DARK, 0.4);
     for (const d of [-1, 1]) { soft(c, d * 0.62, 0.3, 0.3, 0.2, o.sick ? '220,220,180' : '255,206,160', 0.75); soft(c, d * 0.68, 0.4, 0.26, 0.17, o.sick ? '120,130,80' : '206,76,44', 0.32); soft(c, d * 0.66, 0.62, 0.22, 0.26, DARK, 0.26, d * 0.5); }
-    // 頭に残るうろこ
-    c.lineWidth = 0.014; c.strokeStyle = `rgba(${DARK},.3)`; c.beginPath();
-    for (let j = 0; j < 3; j++) for (let i = -4 + j; i <= 4 - j; i++) { const x = (i + (j & 1) * 0.5) * 0.15, y = -0.95 + j * 0.085 + x * x * 0.3; c.moveTo(x + 0.075, y); c.arc(x, y, 0.075, 0, Math.PI); }
-    c.stroke();
+    // うろこ。額からこめかみ、ほおへ、顔の中心に近いほど薄く
+    for (const [col, w, off, k0] of [[DARK, 0.016, 0, 0.5], [LIT, 0.011, 0.014, 0.5]]) for (let q = 0; q < 3; q++) {
+      c.beginPath(); c.lineWidth = w; c.strokeStyle = `rgba(${col},${k0 * [1, 0.6, 0.28][q]})`;
+      for (let j = 0; j < 17; j++) for (let i = -8; i <= 8; i++) { const x = (i + (j & 1) * 0.5) * 0.145, y = -0.98 + j * 0.1, e = Math.hypot(x / 0.98, (y - 0.24) / 0.98); if ((e > 0.92 ? 0 : e > 0.8 ? 1 : e > 0.68 ? 2 : 3) !== q) continue; c.moveTo(x + 0.072, y + off); c.arc(x, y + off, 0.072, 0, Math.PI); }
+      c.stroke();
+    }
     if (old) {                               // 額のしわ、ほうれい線、ひげの剃りあと
-      for (const [y, w] of [[-0.6, 0.3], [-0.5, 0.36]]) { curve(c, [-w, y + 0.03, 0, y - 0.05, w, y + 0.03], 0.02, `rgba(${DARK},.36)`); curve(c, [-w, y + 0.052, 0, y - 0.028, w, y + 0.052], 0.016, `rgba(${LIT},.42)`); }
-      soft(c, 0, 0.72, 0.5, 0.3, '58,50,48', 0.34);
+      for (const [y, w] of [[-0.52, 0.26]]) { curve(c, [-w, y + 0.03, 0, y - 0.05, w, y + 0.03], 0.02, `rgba(${DARK},.36)`); curve(c, [-w, y + 0.052, 0, y - 0.028, w, y + 0.052], 0.016, `rgba(${LIT},.42)`); }
+      soft(c, 0, 0.78, 0.42, 0.22, '58,50,48', 0.2);
     }
     c.restore();
     for (const d of [-1, 1]) {
-      c.save(); c.translate(d * 0.41, 0.01); c.scale(d, 1);          // 以下、右目として描く。+x が目じり
+      c.save(); c.translate(d * 0.56, -0.02); c.scale(d * 1.12, 1.2);          // 以下、右目として描く。+x が目じり
       soft(c, -0.06, -0.09, 0.36, 0.24, DARK, 0.55); soft(c, 0, 0.06, 0.32, 0.2, DARK, 0.2);
-      const W = 0.235, open = o.blink ? 0 : 1 - o.lid * 0.9, up = -0.19 * open + 0.05 * (1 - open), lo = 0.115, tilt = 0.015;
+      const W = 0.235, open = o.blink ? 0 : 1 - o.lid * 0.9, up = -0.205 * open + 0.05 * (1 - open), lo = 0.115, tilt = 0.015;
       const eye = () => { c.beginPath(); c.moveTo(-W, 0.03); c.quadraticCurveTo(-0.05, up * 1.75, W, tilt); c.quadraticCurveTo(0.03, lo * 2, -W, 0.03); };
       if (open) {
-        c.save(); eye(); c.clip(); c.fillStyle = o.sick ? '#d9d3a8' : '#efe6d6'; c.fillRect(-1, -1, 2, 2);
-        const px = d * o.lx * 0.055 - 0.005, py = 0.005 + o.ly * 0.03, R = 0.158, g = c.createRadialGradient(px, py + 0.05, 0.01, px, py, R);
-        g.addColorStop(0, '#d08a3c'); g.addColorStop(0.55, '#8a4a1c'); g.addColorStop(0.88, '#3f1d0c'); g.addColorStop(1, '#1c0c06');
-        oval(c, px, py, R, R, g); oval(c, px, py, 0.08, 0.08, '#0c0504');
+        c.save(); eye(); c.clip(); c.fillStyle = o.sick ? '#d9d3a8' : '#f1dfb4'; c.fillRect(-1, -1, 2, 2);
+        const px = d * o.lx * 0.055 - 0.005, py = 0.005 + o.ly * 0.03, R = 0.172, g = c.createRadialGradient(px, py + 0.05, 0.01, px, py, R);
+        g.addColorStop(0, '#e8b04a'); g.addColorStop(0.55, '#c07a22'); g.addColorStop(0.86, '#6a3410'); g.addColorStop(1, '#1c0c06');
+        oval(c, px, py, R, R, g); oval(c, px, py, 0.098, 0.098, '#0c0504');
         soft(c, 0, up - 0.02, 0.3, 0.15, '20,8,4', 0.7);
         oval(c, px - d * 0.045, py - 0.042, 0.038, 0.038, '#fffffff8'); oval(c, px + d * 0.05, py + 0.055, 0.016, 0.013, '#ffffffaa');
         c.restore();
@@ -91,7 +93,7 @@ var Draw = (() => {
       curve(c, [-W + 0.03, 0.055, 0.02, lo * 1.9, W, 0.03], 0.014, `rgba(${DARK},.65)`);
       if (old) {                             // 涙袋と目じりのしわ
         soft(c, 0.01, 0.17, 0.21, 0.06, LIT, 0.55); curve(c, [-0.2, 0.13, 0, 0.29, 0.21, 0.14], 0.016, `rgba(${DARK},.28)`);
-        for (const [y, e] of [[-0.01, -0.06], [0.035, 0.03], [0.08, 0.12]]) curve(c, [W + 0.06, y, W + 0.12, y + e * 0.3, W + 0.17, y + e], 0.012, `rgba(${DARK},.24)`);
+        for (const [y, e] of [[0.0, -0.04], [0.06, 0.08]]) curve(c, [W + 0.06, y, W + 0.12, y + e * 0.3, W + 0.17, y + e], 0.012, `rgba(${DARK},.24)`);
       }
       // 太い眉。毛を1本ずつ
       const n = old ? 40 : 16, drop = o.brow * 0.6; if (old) soft(c, 0.02, -0.315 + drop * 0.5, 0.32, 0.07, o.sage ? '240,232,215' : '36,18,12', 0.75, 0.02);
@@ -102,33 +104,29 @@ var Draw = (() => {
       }
       c.restore();
     }
-    // 鼻
-    for (const d of [-1, 1]) { soft(c, d * 0.115, 0.12, 0.08, 0.26, DARK, 0.3, d * -0.12); soft(c, d * 0.115, 0.325, 0.09, 0.075, o.sick ? '176,176,132' : '214,128,82', 0.95, 0, 0.3); }
-    soft(c, 0, 0.06, 0.06, 0.3, LIT, 0.65); soft(c, 0, 0.42, 0.24, 0.07, DARK, 0.5); soft(c, 0, 0.3, 0.12, 0.11, o.sick ? '204,204,160' : '236,160,112', 0.95, 0, 0.4); soft(c, -0.02, 0.27, 0.06, 0.05, '255,246,230', 0.8);
+    // 鼻。低くなだらかな鼻先に、鯉の鼻の穴
+    soft(c, 0, 0.12, 0.13, 0.42, LIT, 0.6); soft(c, 0, 0.33, 0.3, 0.17, o.sick ? '204,204,160' : '240,172,122', 0.8, 0, 0.2); soft(c, 0, 0.27, 0.12, 0.05, '255,246,230', 0.65);
     for (const d of [-1, 1]) {
-      curve(c, [d * 0.15, 0.26, d * 0.23, 0.34, d * 0.145, 0.385], 0.02, `rgba(${DARK},.6)`); oval(c, d * 0.062, 0.378, 0.035, 0.017, '#3a120acc', d * -0.25);
-      if (old) { soft(c, d * 0.31, 0.47, 0.05, 0.17, DARK, 0.42, d * -0.5); curve(c, [d * 0.22, 0.36, d * 0.31, 0.42, d * 0.345, 0.54], 0.014, `rgba(${DARK},.28)`); soft(c, d * 0.4, 0.5, 0.07, 0.15, LIT, 0.38, d * -0.2); curve(c, [d * 0.045, -0.13, d * 0.07, -0.18, d * 0.05, -0.25], 0.018, `rgba(${DARK},.45)`); }
+      soft(c, d * 0.24, 0.16, 0.09, 0.3, DARK, 0.26, d * -0.25); soft(c, d * 0.115, 0.335, 0.07, 0.045, DARK, 0.4); oval(c, d * 0.115, 0.335, 0.034, 0.02, '#35100af0', d * 0.35); curve(c, [d * 0.075, 0.315, d * 0.12, 0.29, d * 0.165, 0.325], 0.014, `rgba(${LIT},.7)`);
+      if (old) { soft(c, d * 0.44, 0.54, 0.05, 0.17, DARK, 0.4, d * -0.45); curve(c, [d * 0.36, 0.42, d * 0.45, 0.48, d * 0.47, 0.62], 0.014, `rgba(${DARK},.3)`); }
     }
     // 口。片方の端だけ少し上がる
-    const m = o.mouth, my = 0.615, lip = o.sick ? '150,130,100' : '176,78,56', h = 0.025 + 0.13 * m;
-    soft(c, 0, my + 0.13 + 0.1 * m, 0.19, 0.055, DARK, 0.48);
-    if (m > 0.05) {
-      oval(c, 0, my + h * 0.35, 0.2 - 0.03 * m, h + 0.045, `rgb(${lip})`); c.save(); c.beginPath(); c.ellipse(0, my + h * 0.35, 0.165 - 0.03 * m, h, 0, 0, TAU); c.clip();
-      c.fillStyle = '#2b0906'; c.fillRect(-1, 0, 2, 2); oval(c, 0, my - h * 0.62, 0.12, h * 0.42, '#e9dcc4'); soft(c, 0, my + h * 1.2, 0.12, h * 0.7, '196,84,72', 0.95); c.restore();
-      soft(c, 0, my + h * 1.4 + 0.02, 0.1, 0.022, LIT, 0.6);
-    } else {
-      soft(c, 0, my - 0.022, 0.2, 0.045, lip, 0.85); soft(c, 0, my + 0.045, 0.17, 0.055, lip, 0.95, 0, 0.2); soft(c, -0.02, my + 0.045, 0.09, 0.02, '255,226,204', 0.65);
-      c.beginPath(); c.moveTo(-0.235, my + 0.025); c.bezierCurveTo(-0.1, my + 0.012, -0.05, my - 0.012, 0, my + 0.008); c.bezierCurveTo(0.06, my - 0.01, 0.15, my + 0.02, 0.265, my - 0.055); c.lineWidth = 0.026; c.strokeStyle = '#4a150c'; c.stroke(); soft(c, 0.29, my - 0.05, 0.04, 0.05, DARK, 0.5);
-    }
+    const m = o.mouth, my = 0.6, lip = o.sick ? '160,150,112' : '214,122,84', W = 0.36 - 0.1 * m, h = 0.02 + 0.15 * m;
+    const lips = (w, up, lo) => { c.beginPath(); c.moveTo(-w, my + 0.06); c.bezierCurveTo(-w * 0.75, my - up, -w * 0.25, my - up * 1.25, 0, my - up); c.bezierCurveTo(w * 0.25, my - up * 1.25, w * 0.75, my - up, w, my + 0.05); c.bezierCurveTo(w * 0.8, my + lo, w * 0.35, my + lo * 1.15, 0, my + lo * 1.1); c.bezierCurveTo(-w * 0.35, my + lo * 1.15, -w * 0.8, my + lo, -w, my + 0.06); c.closePath(); };
+    soft(c, 0, my + 0.05 + h, W * 1.35, 0.2 + h, DARK, 0.42); soft(c, 0, my + 0.2 + h * 1.4, W * 0.8, 0.05, DARK, 0.4);
+    lips(W, 0.07 + h * 0.6, 0.15 + h * 1.4); c.fillStyle = grad(c, my - 0.08 - h, my + 0.18 + h * 1.4, `rgb(${o.sick ? '118,112,74' : '156,66,38'})`, `rgb(${lip})`, `rgb(${o.sick ? '110,104,70' : '150,64,38'})`); c.fill();
+    if (m > 0.05) { lips(W * 0.74, h * 0.55, 0.045 + h * 1.25); c.fillStyle = '#260805'; c.fill(); soft(c, 0, my + 0.03 + h, W * 0.5, h * 0.55, '190,84,70', 0.85); }
+    else { c.beginPath(); c.moveTo(-W * 0.96, my + 0.07); c.bezierCurveTo(-W * 0.6, my + 0.015, -W * 0.2, my + 0.03, 0, my + 0.04); c.bezierCurveTo(W * 0.3, my + 0.03, W * 0.6, my + 0.01, W * 0.98, my + 0.04); c.lineWidth = 0.026; c.strokeStyle = '#46130b'; c.stroke(); }
+    soft(c, -0.04, my + 0.1 + h * 1.35, W * 0.55, 0.026, '255,236,214', 0.75); soft(c, -0.05, my - 0.035 - h * 0.6, W * 0.5, 0.016, '255,226,200', 0.55);
     if (old && !o.sage) for (let k = 0; k < 2; k++) {       // 白髪まじりの口ひげと無精ひげ
       c.beginPath(); c.lineWidth = 0.017; c.strokeStyle = ['#2e1a13e6', '#93857bdd'][k];
-      for (let i = k; i < 46; i += k ? 4 : 1) { const u = i / 22.5 - 1.02, y = 0.475 + Math.abs(u) * 0.085 + noise(i) * 0.02; c.moveTo(u * 0.23, y); c.lineTo(u * 0.29, y + 0.075 - 0.02 * m); }
+      for (let i = k; i < 46; i += k ? 4 : 1) { const u = i / 22.5 - 1.02, y = 0.435 + Math.abs(u) * 0.1 + noise(i) * 0.02 - m * 0.06; c.moveTo(u * 0.27, y); c.lineTo(u * 0.35, y + 0.07); }
       c.stroke(); c.beginPath(); c.lineWidth = 0.009;
-      for (let i = k; i < 190; i += k ? 5 : 1) { const an = 0.12 + noise(i) * (Math.PI - 0.24), q = 0.72 + noise(i + 300) * 0.4, x = Math.cos(an) * 0.62 * q, y = 0.42 + Math.sin(an) * 0.48 * q; if (Math.abs(x) < 0.25 && y < 0.8 + 0.08 * m) continue; c.moveTo(x, y); c.lineTo(x + x * 0.02, y + 0.013); }
+      for (let i = k; i < 90; i += k ? 5 : 1) { const an = 0.12 + noise(i) * (Math.PI - 0.24), q = 0.72 + noise(i + 300) * 0.4, x = Math.cos(an) * 0.62 * q, y = 0.42 + Math.sin(an) * 0.48 * q; if (Math.abs(x) < 0.42 && y < 0.82 + 0.16 * m) continue; c.moveTo(x, y); c.lineTo(x + x * 0.02, y + 0.013); }
       c.globalAlpha = 0.55; c.stroke(); c.globalAlpha = 1;
     }
     if (old && !o.sage) for (const d of [-1, 1]) {          // 鯉のひげ
-      const w = Math.sin(o.t * 2 + d) * 0.06; c.beginPath(); c.moveTo(d * 0.25, 0.665); c.bezierCurveTo(d * 0.5, 0.57, d * 0.62, 0.82, d * 0.66 + w, 1.08); c.bezierCurveTo(d * 0.56 + w * 0.5, 0.84, d * 0.46, 0.66, d * 0.25, 0.665); c.closePath(); c.fillStyle = o.sick ? '#8b8c62' : '#9c4a24'; c.fill();
+      const w = Math.sin(o.t * 2 + d) * 0.06; c.beginPath(); c.moveTo(d * 0.34, 0.665); c.bezierCurveTo(d * 0.54, 0.57, d * 0.62, 0.82, d * 0.66 + w, 1.08); c.bezierCurveTo(d * 0.56 + w * 0.5, 0.84, d * 0.5, 0.67, d * 0.34, 0.69); c.closePath(); c.fillStyle = o.sick ? '#8b8c62' : '#9c4a24'; c.fill();
     }
     // 濡れたつや
     soft(c, -0.36, -0.74, 0.3, 0.09, '255,255,255', 0.5, -0.32); soft(c, 0.5, -0.66, 0.13, 0.05, '255,255,255', 0.35, 0.45);
