@@ -15,7 +15,7 @@ var Core = (() => {
     stage: 0, growth: 0, form: null,
     food: 70, oxygen: 80, dirt: 10, temp: 19, heater: 19, health: 100,
     bond: 20, talks: 0, meals: 0, alive: true,
-    memory: {}, notes: [], chat: [], ai: true, voice: true, style: 'oyaji', log: [{ t: now, text: '卵がひとつ、届いた。' }],
+    memory: {}, notes: [], chat: [], ai: true, voice: true, style: 'oyaji', realSeen: false, log: [{ t: now, text: '卵がひとつ、届いた。' }],
   });
 
   const tempOk = (s) => s.temp >= 22 && s.temp <= 28;

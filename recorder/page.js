@@ -53,6 +53,8 @@
     $('segs').innerHTML = segs.map((s, n) => { const o = label(n), p = Cut.problem(wave.subarray(s.a, s.b)); return `<div class="seg ${o ? '' : 'extra'}" id="seg${n}"><b>${o ? o.k : 'あまり'}</b><small>${p || ((s.b - s.a) / RATE).toFixed(1) + '秒'}</small><div><button type="button" data-n="${n}" data-a="play">聞く</button><button type="button" class="quiet" data-n="${n}" data-a="cut">外す</button><button type="button" class="quiet" data-n="${n}" data-a="join" ${n === segs.length - 1 ? 'disabled' : ''}>つなぐ</button></div></div>`; }).join('');
     const old = Array.from({ length: use }, (_, n) => label(n)).filter((o) => clips.has(o.id)).length;
     $('over').textContent = use ? `「${label(0).k}」から「${last.k}」まで${use}音を保存します。${old ? `録音済みの${old}音は上書きされます。` : ''}` : '';
+    const lens = segs.map((v) => (v.b - v.a) / RATE).sort((p, q) => p - q), mid = lens[lens.length >> 1] || 0;
+    if (mid > 0.75 && label(0).g < 3) $('over').textContent = '1個に数音ずつまとまっているようです。このまま保存すると、文字と声がずれます。「元のファイルを渡す」を押してください。';
     $('save').disabled = !use; $('all').disabled = !segs.length;
   };
   const recut = () => { halt(); segs = Cut.segments(wave, +$('gap').value); review(); };

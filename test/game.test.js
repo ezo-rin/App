@@ -67,3 +67,10 @@ test('声は音割れせず、下がり目で低くなり、変な読みは使�
   const m = Synth.parse("さむ'い"); assert.ok(m[1].hi > m[2].hi);
   assert.ok(Synth.usable('さかなわ さむい。', '魚は寒い。')); assert.ok(!Synth.usable('魚は', '魚は寒い。')); assert.ok(!Synth.usable('さ', '魚は寒いんだよ。'));
 });
+test('録音をつないだ声は、途切れや音割れがなく、読み全体を話す', () => {
+  const units = {}; for (const k of 'あいうえおかきくけこさしすせそたちつてとなにぬねのまみむめもらりるれろわんがぎぐげござじずぜぞだで') { const x = Synth.render(k, Synth.STYLES.oyaji); units[k] = { x, on: 1500, f0: 80 }; }
+  const a = Synth.speakWith("おまえ、 またき'たのか。", { units }), b = Synth.speakWith("おまえ、 またき'たのか。 おまえ、 またき'たのか。", { units });
+  for (const x of [a, b, Synth.speakWith('ー、っ', { units }), Synth.speakWith('', { units })]) assert.ok(x.every((v) => Number.isFinite(v) && Math.abs(v) < 0.95));
+  assert.ok(a.length > Synth.RATE && b.length > a.length * 1.8);
+  assert.equal(Synth.loadBank(null), null); assert.equal(Synth.loadBank({ rate: 1 }), null);
+});

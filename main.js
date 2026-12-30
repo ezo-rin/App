@@ -179,7 +179,7 @@
     $('skip').onclick = () => { happen(Core.tick(s, 3, Date.now(), true)); panel(); save(); book(); };
     $('restart').onclick = () => {
       if (Date.now() > sureUntil) { sureUntil = Date.now() + 4000; $('restart').textContent = 'もう一度押すと消えます'; return; }
-      stop(); Voice.stop(); const { ai, voice, style } = s; s = Core.fresh(Date.now()); Object.assign(s, { ai, voice, style }); Talk.reset(); pellets = []; $('heater').value = s.heater; $('bubble').hidden = true; panel(); save(); $('menu').close();
+      stop(); Voice.stop(); const { ai, voice, style, realSeen } = s; s = Core.fresh(Date.now()); Object.assign(s, { ai, voice, style, realSeen }); Talk.reset(); pellets = []; $('heater').value = s.heater; $('bubble').hidden = true; panel(); save(); $('menu').close();
     };
     $('ai').onchange = (e) => { s.ai = e.target.checked; save(); };
     $('forget').onclick = () => {
@@ -193,7 +193,7 @@
     };
     $('styles').insertAdjacentHTML('beforeend', Voice.LIST.map(([k, n, d]) => `<label for="st-${k}"><input type="radio" name="style" id="st-${k}" value="${k}"><span>${n}<small>${d}</small></span></label>`).join(''));
     $('styles').onclick = (e) => { if (e.target.name !== 'style') return; s.style = e.target.value; s.voice = true; Voice.choose(s.style); Voice.unlock(); save(); Voice.speak('おまえ、今日も来たのか。……暇だな。', "おまえ、 きょ'おも きたのか。……ひまだな'。"); };
-    Voice.choose(s.style); Voice.init($('sound'), () => { voiceBtn(); styles(); }); voiceBtn();
+    Voice.choose(s.style); Voice.init($('sound'), () => { voiceBtn(); styles(); }, () => { if (!s.realSeen) { s.realSeen = true; s.style = 'real'; } Voice.choose(s.style); save(); }); voiceBtn();
     if (typeof speechSynthesis !== 'undefined') speechSynthesis.addEventListener?.('voiceschanged', voiceBtn);
     document.addEventListener('visibilitychange', () => { if (document.hidden) { Voice.stop(); save(); } });
     addEventListener('pagehide', () => { Voice.stop(); save(); });

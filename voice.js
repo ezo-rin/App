@@ -1,20 +1,22 @@
 // ジンメの返事を声にする。標準は自前の合成音声（synth.js）。
 // 好みで、端末の日本語音声と Claude の音声（tts）にも切り替えられる。
 var Voice = (() => {
-  const LIST = [['oyaji', '水底のおやじ', '低くて、だるそう'], ['kobito', '小さいおっさん', '高くて、せっかち'], ['device', '端末の声', '読み上げ機能を低めに'], ['claude', 'Claudeの声', '一番なめらか']];
-  let tts = null, denied = false, owned = false, ownedOn = false, slotAsked = false, speaking = false, turn = 0, current = null;
+  const LIST = [['real', '届いた声', '録音した本人の声'], ['oyaji', '水底のおやじ', '低くて、だるそう'], ['kobito', '小さいおっさん', '高くて、せっかち'], ['device', '端末の声', '読み上げ機能を低めに'], ['claude', 'Claudeの声', '一番なめらか']];
+  let bank = null, tts = null, denied = false, owned = false, ownedOn = false, slotAsked = false, speaking = false, turn = 0, current = null;
   let ctx = null, node = null, curve = null, began = 0, clock = () => 0, style = 'oyaji', slot = null, onChange = () => {};
   const syn = typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined' ? speechSynthesis : null;
   const Ctx = typeof AudioContext !== 'undefined' ? AudioContext : typeof webkitAudioContext !== 'undefined' ? webkitAudioContext : null;
   const set = (v) => { if (speaking !== v) { speaking = v; onChange(); } };
   const japanese = () => { const v = syn.getVoices().filter((x) => /^ja/i.test(x.lang)); return v.find((x) => /otoya|hattori|ichiro|keita|男/i.test(x.name)) || v.find((x) => x.localService) || v[0]; };
-  const usable = (k) => Synth.STYLES[k] ? !!Ctx : k === 'device' ? !!syn && (!syn.getVoices().length || !!japanese()) : !!tts && !denied;
+  const usable = (k) => k === 'real' ? !!bank : Synth.STYLES[k] ? !!Ctx : k === 'device' ? !!syn && (!syn.getVoices().length || !!japanese()) : !!tts && !denied;
 
   const claimSlot = async () => {          // 音のボタンを画面側が出す環境向け。Claude の声を選んだときだけ使う
     if (!tts || slotAsked || style !== 'claude') return;
     slotAsked = true; owned = !!(await tts.soundButton?.(slot, { tone: 'light' }).catch(() => false)); onChange();
   };
-  const init = (el, change) => {
+  const init = (el, change, arrived) => {
+    // 録音の声は別ファイル。GitHub には置かないので、無ければ合成の声のまま
+    fetch('voice-bank.json').then((r) => r.ok ? r.json() : null).then((j) => { bank = j && Synth.loadBank(j); if (bank) arrived(); onChange(); }).catch(() => {});
     slot = el; onChange = change; syn?.getVoices();
     window.claude?.use?.('tts').then((f) => {
       if (!f) return;
@@ -39,7 +41,8 @@ var Voice = (() => {
 
   const own = async (text, yomi) => {
     const my = turn;
-    const wave = Synth.render(Synth.usable(yomi, text) ? yomi : Synth.kana(text, YOMI), Synth.STYLES[style]);
+    const kana = Synth.usable(yomi, text) ? yomi : Synth.kana(text, YOMI);
+    const wave = style === 'real' ? Synth.speakWith(kana, bank) : Synth.render(kana, Synth.STYLES[style]);
     const hop = Synth.RATE / 50, shape = [];
     for (let i = 0; i < wave.length; i += hop) { let e = 0; for (let j = i; j < Math.min(wave.length, i + hop); j++) e += wave[j] ** 2; shape.push(Math.min(1, Math.sqrt(e / hop) * 3.2)); }
     load(wave);

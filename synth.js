@@ -119,7 +119,11 @@ var Synth = (() => {
       for (const r of R) x = run(r, x);
       out[i] = x + run(N, noise * cur.af) * 1.1;
     }
-    // こもり・水槽の響き・音量そろえ
+    return finish(out, o);
+  };
+  // こもり・水槽の響き・音量そろえ
+  const finish = (out, o) => {
+    const n = out.length;
     let lp = 0, dc = 0, peak = 0; const d1 = RATE * 0.023 | 0, d2 = RATE * 0.041 | 0, c = Math.min(0.95, 1 - Math.exp(-2 * Math.PI * o.dark / RATE));
     for (let i = 0; i < n; i++) { lp += c * (out[i] - lp); dc += 0.004 * (lp - dc); out[i] = lp - dc; }
     for (let i = d2; i < n; i++) out[i] += o.tank * (0.55 * out[i - d1] + 0.4 * out[i - d2]);
@@ -137,7 +141,50 @@ var Synth = (() => {
     return b;
   };
 
+  // 本人の録音（bank）をつないで話す。bank.units[かな] = { x: 波形, on: 母音の始まり, f0: 声の高さ }
+  const speakWith = (kana, bank, o = STYLES.real) => {
+    const MS = RATE / 1000, U = bank.units, seq = parse(kana), out = new Float32Array(Math.ceil(RATE * (seq.length * 0.42 + seq.reduce((s, m) => s + (m.pause || 0), 0) / 1000 + 1)));
+    const plain = { ゃ: 'や', ゅ: 'ゆ', ょ: 'よ', ぁ: 'あ', ぃ: 'い', ぅ: 'う', ぇ: 'え', ぉ: 'お', を: 'お', ぢ: 'じ', づ: 'ず', ゔ: 'ぶ' };
+    let at = 0, since = 0, joined = false;                          // at: 次の音を置く位置
+    for (let i = 0; i < seq.length; i++) {
+      const m = seq[i];
+      if (m.pause) { at += m.pause * MS * 0.95; since = 0; joined = false; continue; }
+      if (m.stop) { at += 85 * MS; joined = false; continue; }
+      const small = m.glide || (['sh', 'ch', 'j'].includes(m.c) && m.v !== 'i') ? { a: 'ゃ', u: 'ゅ', o: 'ょ' }[m.v] : '';
+      const u = U[m.nasal ? 'ん' : m.k + (small || '')] || U[m.k === 'ー' || m.k === '~' || m.k === '〜' ? { a: 'あ', i: 'い', u: 'う', e: 'え', o: 'お' }[m.v] : plain[m.k] || m.k] || U['ん'];
+      let more = 0; while (seq[i + 1] && seq[i + 1].c === '' && seq[i + 1].v === m.v && !seq[i + 1].pause) { more++; i++; }   // のばす音は、つなぎ直さず母音を長く使う
+      const last = seq[i].last, ask = seq[i].ask, down = Math.max(0.92, 1.03 - since * 0.006); since += 1 + more;
+      const k0 = Math.min(1.14, Math.max(0.88, o.f0 / u.f0 * down * (0.95 + 0.12 * (m.hi ?? 0.5))));
+      const vowel = (m.mute ? 12 : last ? 165 : 88) + more * 85, want = (u.on + vowel * MS) | 0, len = Math.min(u.x.length - 2, want);
+      const from = m.c === '' && !m.nasal && joined ? Math.max(0, u.on - 10 * MS) : 0;          // 母音どうしは立ち上がりを省いて滑らかに
+      const n = Math.floor((len - from) / k0), y = new Float32Array(n);
+      for (let j = 0, p = from; j < n && p < len; j++) { const a = p | 0; y[j] = u.x[a] + (u.x[a + 1] - u.x[a]) * (p - a); p += k0 * (ask ? 1 + 0.16 * (j / n) ** 2 : last ? 1 - 0.07 * (j / n) : 1); }
+      const soft = m.c === '' || m.nasal || 'nmrywgzdbj'.includes(m.c), f = (joined ? (soft ? 26 : 9) : 3) * MS | 0;
+      let pos = Math.max(0, Math.round(at - (joined ? f : 0)));
+      if (joined && soft) {                    // 波の山がそろう位置を探してからつなぐ
+        let best = -Infinity, shift = 0;
+        for (let d = 0; d < RATE / 75; d += 4) { let c = 0, e = 1e-6; for (let j = 0; j < f; j += 3) { const v = out[Math.max(0, pos - d) + j]; c += v * y[j]; e += v * v; } c /= Math.sqrt(e); if (c > best) { best = c; shift = d; } }
+        pos = Math.max(0, pos - shift);
+      }
+      const end = Math.round(at), tail = (last ? 70 : 6) * MS | 0;
+      for (let j = pos + f; j < end; j++) out[j] = 0;             // 重ねた先の古い音を消す
+      for (let j = 0; j < n; j++) {
+        const w = Math.min(1, j / f), z = Math.min(1, (n - j) / tail), g = last ? 1 - 0.3 * j / n : 1;
+        out[pos + j] = (j < f ? out[pos + j] * (1 - w) : 0) + y[j] * w * z * g;
+      }
+      at = pos + n; joined = true;
+    }
+    return finish(out.subarray(0, Math.min(out.length, Math.ceil(at + RATE * 0.2))), o);
+  };
+  const loadBank = (raw) => {
+    if (raw?.rate !== RATE || !raw.units?.['あ'] || !raw.units['ん']) return null;
+    const units = {};
+    for (const [k, u] of Object.entries(raw.units)) { const s = atob(u.pcm), x = new Float32Array(s.length >> 1); for (let i = 0; i < x.length; i++) { const v = s.charCodeAt(i * 2) | s.charCodeAt(i * 2 + 1) << 8; x[i] = (v > 32767 ? v - 65536 : v) / 32768; } units[k] = { x, on: u.on, f0: u.f0 }; }
+    return { units };
+  };
+
   const STYLES = {
+    real: { f0: 80, dark: 9000, tank: 0.1 },
     oyaji: { f0: 98, tract: 0.93, slow: 1.12, rough: 0.022, creak: 0.16, breath: 0.09, wobble: 0.012, dark: 5200, tank: 0.2 },
     kobito: { f0: 205, tract: 1.2, slow: 0.95, rough: 0.012, creak: 0, breath: 0.05, wobble: 0.02, dark: 7000, tank: 0.22 },
   };
@@ -160,6 +207,6 @@ var Synth = (() => {
   // Claude が付けた読みを使ってよいか
   const usable = (yomi, text) => typeof yomi === 'string' && yomi.length <= 600 && !/[一-龠a-zA-Z0-9]/.test(yomi) && (yomi.match(/[ぁ-んァ-ヶー]/g) || []).length >= text.length * 0.6;
 
-  return { wav, RATE, STYLES, parse, render, kana, usable };
+  return { wav, speakWith, loadBank, RATE, STYLES, parse, render, kana, usable };
 })();
 if (typeof module !== 'undefined') module.exports = Synth;
