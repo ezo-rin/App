@@ -170,7 +170,7 @@ var Draw = (() => {
       }
     }
     for (const d of [-1, 1]) soft(c, d * W * (m > 0.05 ? 0.93 : 1), my - (d > 0 ? 0.008 : 0.002), 0.034, 0.026, ink, m > 0.05 ? 0.6 : 0.95, 0, 0.15);        // 口角
-    if (!o.egg) hair(c, o);
+    if (!o.egg) { c.save(); c.translate(0, -0.99); c.scale(1, 1.2); c.translate(0, 1.06); hair(c, o); c.restore(); }   // 頭のてっぺんを支点に、生え際と毛先を下げる
     c.restore();
   };
 
