@@ -161,9 +161,9 @@ var Draw = (() => {
       c.save(); c.translate(d * 0.3, 0.03); c.scale(d * 0.55, 0.73); c.rotate(0.12);                      // 右目として描く。+x が目じり
       const W = 0.262, open = o.blink ? 0 : 1 - o.lid * 0.55, up = -0.066 * open + 0.06 * (1 - open);
       soft(c, -0.1, -0.1, 0.32, 0.14, SH, 0.6); soft(c, 0.05, 0.12, 0.26, 0.07, SH, 0.26);
-      const top = (k = 0) => c.bezierCurveTo(-0.14, up * 1.28 - 0.02 + k, 0.08, up * 1.28 - 0.01 + k, W, -0.035 + k * 0.4);
+      const top = (k = 0) => c.bezierCurveTo(-0.185 + k, up * 1.28 - 0.025 + k, 0.08, up * 1.28 - 0.01 + k, W, -0.035 + k * 0.4);
       if (open) {
-        c.save(); c.beginPath(); c.moveTo(-W, 0.055); top(); c.bezierCurveTo(0.17, 0.062, -0.05, 0.092, -W, 0.045); c.clip();
+        c.save(); c.beginPath(); c.moveTo(-0.205, 0.085); top(); c.bezierCurveTo(0.17, 0.062, -0.05, 0.1, -0.205, 0.085); c.clip();
         c.fillStyle = o.sick ? '#e6e3c4' : '#fbf5f0'; c.fillRect(-1, -1, 2, 2);
         const px = d * o.lx * 0.05 - 0.005, py = 0.0 + o.ly * 0.014, R = 0.112, g = c.createLinearGradient(0, py - R, 0, py + R);
         g.addColorStop(0, '#2c1608'); g.addColorStop(0.45, '#6e4218'); g.addColorStop(0.8, '#b57c2e'); g.addColorStop(1, '#dfb05e');
@@ -172,9 +172,9 @@ var Draw = (() => {
         oval(c, px - d * 0.045, py - 0.022, 0.026, 0.019, '#fffffffa'); oval(c, px + d * 0.045, py + 0.05, 0.016, 0.014, '#ffffffcc');
         c.restore();
       }
-      // 上まつげ。目じりへ太くなって、はね上がる
-      if (open) { c.beginPath(); c.moveTo(-W - 0.02, 0.07); top(-0.008); c.quadraticCurveTo(W + 0.03, -0.024, W + 0.05, -0.02); c.quadraticCurveTo(W + 0.03, 0.006, W - 0.01, 0.0); c.bezierCurveTo(0.09, up * 1.28 + 0.026, -0.13, up * 1.28 + 0.014, -W - 0.02, 0.07); c.fillStyle = '#160b0c'; c.fill(); }
-      else { curve(c, [-W, 0.05, 0, 0.15, W + 0.05, 0.02], 0.034, '#160b0c'); }
+      // 上まつげ。目頭は丸く下へ折り返し、目じりへ太くなって、はね上がる
+      if (open) { c.beginPath(); c.moveTo(-0.222, 0.108); top(-0.012); c.quadraticCurveTo(W + 0.03, -0.024, W + 0.05, -0.02); c.quadraticCurveTo(W + 0.03, 0.006, W - 0.01, 0.0); c.bezierCurveTo(0.09, up * 1.28 + 0.026, -0.165, up * 1.28 + 0.012, -0.203, 0.1); c.quadraticCurveTo(-0.21, 0.118, -0.222, 0.108); c.fillStyle = '#160b0c'; c.fill(); }
+      else { curve(c, [-0.22, 0.06, 0, 0.15, W + 0.05, 0.02], 0.034, '#160b0c'); }
       c.beginPath(); c.lineWidth = 0.013; c.strokeStyle = '#160b0c';
       for (let i = 0; i < 2; i++) { const x = 0.17 + i * 0.045, y = open ? up * (0.62 - i * 0.2) - 0.012 : 0.1 - i * 0.015, q = open ? -1 : 0.7; c.moveTo(x, y); c.quadraticCurveTo(x + 0.015, y + 0.008 * q, x + 0.028, y + 0.02 * q); }
       c.stroke();
