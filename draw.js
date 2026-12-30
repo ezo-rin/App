@@ -48,7 +48,19 @@ var Draw = (() => {
   const scale = (sick) => sick ? ['#3f452b', '#7d8159', '#b0b088', '#d3d0ae'] : ['#7d2c14', '#cf6428', '#e9a566', '#f0dcbb'];      // 体の色（上から下）
 
   // 髪。根元から毛先へ細くなる房を重ねる。[根元x,y, 通る点1, 通る点2, 毛先x,y, 太さ, 色番号]
-  let hairStyle = 'curly';
+  let hairStyle = 'curly', hairColor = 'redbrown';
+  // 髪色。top: 上の房3色とつや, under: 下の層, shade: 額に落ちる影, shine: てっぺんのつや, line: 房のきわ
+  const HAIR = {
+    redbrown: { top: ['#43150f', '#5e2015', '#7c311d', '#cf835899'], under: ['#3a120d', '#511b12', '#6b2918', '#b0684866'], shade: '140,70,50', shine: '214,130,92', line: '#3a0c0655' },
+    lavender: { top: ['#8d7eae', '#a898c8', '#c3b5de', '#f3ecffaa'], under: ['#776896', '#8f80ae', '#a697c4', '#ddd2f066'], shade: '150,112,140', shine: '255,250,255', line: '#4a3a6a55' },
+    ash: { top: ['#4a4038', '#62564b', '#7c6e60', '#c9b9a499'], under: ['#3d342d', '#52473d', '#695c4f', '#a8988466'], shade: '130,92,74', shine: '226,212,192', line: '#231b1555' },
+    silver: { top: ['#8e939b', '#aab0b8', '#c8cdd3', '#fbfdffaa'], under: ['#777c85', '#9096a0', '#a9afb8', '#dfe4ea66'], shade: '140,112,112', shine: '255,255,255', line: '#3c424c55' },
+    blond: { top: ['#a87a3a', '#c79a52', '#dfb970', '#fff0c4aa'], under: ['#8f642c', '#a97d3e', '#c39853', '#eed29a66'], shade: '160,100,56', shine: '255,244,210', line: '#5e3c1255' },
+    navy: { top: ['#161d33', '#222c4a', '#324066', '#7f93c899'], under: ['#11172a', '#1b233d', '#293555', '#6a7cab66'], shade: '110,76,84', shine: '150,170,220', line: '#060a1666' },
+    pink: { top: ['#a8636f', '#c47f88', '#dc9fa3', '#ffe6e4aa'], under: ['#8f505c', '#aa6872', '#c4868c', '#f2c6c666'], shade: '160,86,80', shine: '255,236,232', line: '#5a243055' },
+    teal: { top: ['#1d4b4c', '#2b6664', '#42837d', '#a5d8cb99'], under: ['#173d3f', '#235351', '#366d69', '#84b9ae66'], shade: '110,96,82', shine: '190,232,220', line: '#0a262866' },
+    black: { top: ['#17130f', '#241e1a', '#342c27', '#8a7d7488'], under: ['#110e0b', '#1b1613', '#28211d', '#6a5f5866'], shade: '110,72,58', shine: '170,156,146', line: '#00000066' },
+  };
   const tuft = (c, [x0, y0, x1, y1, x2, y2, x3, y3, w, k], cols, t) => {
     const m = Math.sin(t * 1.6 + x3 * 5) * 0.014, dx = x2 - x0, dy = y2 - y0, q = w / (Math.hypot(dx, dy) || 1), nx = -dy * q, ny = dx * q; x3 += m;
     c.beginPath(); c.moveTo(x0 + nx * 0.5, y0 + ny * 0.5); c.bezierCurveTo(x1 + nx, y1 + ny, x2 + nx, y2 + ny, x3, y3); c.bezierCurveTo(x2 - nx, y2 - ny, x1 - nx, y1 - ny, x0 - nx * 0.5, y0 - ny * 0.5); c.closePath();
@@ -68,21 +80,21 @@ var Draw = (() => {
     const run = (f, first) => P.forEach((p, i) => c[first && !i ? 'moveTo' : 'lineTo'](p[0] + p[4] * f, p[1] + p[5] * f));
     c.beginPath(); run(1, true); P.reverse(); run(-1); P.reverse(); c.closePath(); c.fillStyle = cols[k % 3]; c.fill();
     c.beginPath(); run(0.35, true); c.lineWidth = 0.013; c.globalAlpha *= 0.55; c.strokeStyle = cols[3]; c.stroke(); c.globalAlpha /= 0.55;
-    c.beginPath(); run(-0.75, true); c.lineWidth = 0.01; c.strokeStyle = '#3a0c0655'; c.stroke();
+    c.beginPath(); run(-0.75, true); c.lineWidth = 0.01; c.strokeStyle = cols[4] || '#3a0c0655'; c.stroke();
   };
   const hair = (c, o) => {
-    const t = o.t || 0, mix = (a, b, u) => a + (b - a) * u, grey = ['#8b898e', '#a5a3a8', '#c3c1c5', '#f4f2f4aa'], brown = ['#2b1a16', '#38231c', '#472d23', '#a9786066'], koi = ['#8f2410', '#b83a17', '#d95f28', '#ffd9a8aa'], dark = ['#43150f', '#5e2015', '#7c311d', '#cf835899'], L = [];
-    const cols = o.sage ? grey : hairStyle === 'curly' ? dark : hairStyle === 'koi' ? koi : brown;
+    const t = o.t || 0, mix = (a, b, u) => a + (b - a) * u, grey = ['#8b898e', '#a5a3a8', '#c3c1c5', '#f4f2f4aa'], brown = ['#2b1a16', '#38231c', '#472d23', '#a9786066'], koi = ['#8f2410', '#b83a17', '#d95f28', '#ffd9a8aa'], pal = HAIR[hairColor], L = [];
+    const cols = o.sage ? grey : hairStyle === 'curly' ? [...pal.top, pal.line] : hairStyle === 'koi' ? koi : brown;
     if (hairStyle === 'koi') {              // 鯉の色の、背びれへ流れるたてがみ（-x が体の側）
       for (let i = 0; i < 26; i++) { const u = i / 25, x = mix(-0.66, 0.6, u), y = -0.3 - Math.sin(Math.PI * mix(0.12, 0.88, u)) * 0.42, n = noise(i); L.push([x, y, x + 0.02, y - 0.34 - n * 0.06, x - 0.45, y - 0.42 - n * 0.1, x - 0.78 - n * 0.2, y - 0.08 + n * 0.2, 0.085, i * 2]); }
       for (const l of L) tuft(c, l, cols, t); return;
     }
     const wave = hairStyle === 'wave', low = hairStyle === 'curly' ? -0.16 : 0.12;
     if (hairStyle === 'curly') {            // 前髪を額に下ろす。生え際は影でなじませ、横は顔に沿わせる
-      soft(c, 0, -0.5, 0.64, 0.34, o.sage ? '150,112,100' : '140,70,50', 0.55, 0, 0.3);
+      soft(c, 0, -0.5, 0.64, 0.34, o.sage ? '150,112,100' : pal.shade, 0.55, 0, 0.3);
       c.beginPath(); c.moveTo(-0.74, -0.2); c.bezierCurveTo(-0.86, -0.6, -0.5, -0.985, 0, -0.985); c.bezierCurveTo(0.5, -0.985, 0.86, -0.6, 0.74, -0.2); c.bezierCurveTo(0.7, -0.44, 0.5, -0.78, 0, -0.82); c.bezierCurveTo(-0.5, -0.78, -0.7, -0.44, -0.74, -0.2); c.fillStyle = cols[0]; c.fill();
       // 下の層。長さのばらばらな細い毛を重ね、生え際を塗りの縁ではなく毛でつくる
-      const under = o.sage ? ['#77757b', '#8d8b91', '#a3a1a7', '#d8d6da88'] : ['#3a120d', '#511b12', '#6b2918', '#b0684866'];
+      const under = o.sage ? ['#77757b', '#8d8b91', '#a3a1a7', '#d8d6da88'] : pal.under;
       for (let i = 0; i < 90; i++) {
         const j = i * 37 % 90, x = (j / 89 - 0.5) * 1.3, a = Math.abs(x), n = noise(j + 7), n2 = noise(j + 131), y = -0.5 + a * 0.22 + n * 0.2, s = (n2 - 0.5) * 0.14;
         tuft(c, [x * 0.45, -0.91 + a * 0.1, x * 0.8, -0.86 + a * 0.12, x * 1.08 + s, -0.68 + a * 0.12, x + s * 1.3, y, 0.02 + n2 * 0.012, j], under, t);
@@ -101,7 +113,7 @@ var Draw = (() => {
       }
       L.push([0.0, -0.9, -0.03, -0.82, 0.07, -0.54, -0.03, -0.29, 0.06, 2], [0.02, -0.9, 0.06, -0.78, 0.02, -0.52, 0.1, -0.26, 0.03, 1]);
       for (const l of L) curl(c, l, cols, t);
-      soft(c, -0.32, -0.86, 0.3, 0.06, o.sage ? '255,255,255' : '214,130,92', 0.3, -0.4); soft(c, 0.36, -0.84, 0.26, 0.05, o.sage ? '255,255,255' : '214,130,92', 0.22, 0.45);
+      soft(c, -0.32, -0.86, 0.3, 0.06, o.sage ? '255,255,255' : pal.shine, 0.3, -0.4); soft(c, 0.36, -0.84, 0.26, 0.05, o.sage ? '255,255,255' : pal.shine, 0.22, 0.45);
       return;
     }
     // 後ろ髪の土台
@@ -259,5 +271,5 @@ if (sage) for (const d of [-1, 1]) for (let i = 0; i < 7; i++) curve(c, [d * r *
     c.restore();
   };
 
-  return { setHair: (k) => { hairStyle = k; }, water, weeds, sand, beast, oval };
+  return { HAIR, setHair: (k) => { hairStyle = k; }, setColor: (k) => { if (HAIR[k]) hairColor = k; }, water, weeds, sand, beast, oval };
 })();
