@@ -52,14 +52,14 @@ var Draw = (() => {
     const SH = o.sick ? '84,92,58' : '128,78,66', DARK = o.sick ? '34,40,22' : '58,28,28', LIT = o.sick ? '238,240,214' : '255,246,236', G = (o.span || r) / r;
     c.save(); c.scale(r, r);
     for (const d of [-1, 1]) {              // 耳のかわりのヒレ
-      c.save(); c.translate(d * 0.65, 0.1); c.scale(d, 1); c.rotate(0.06 * Math.sin(o.t * 2.5));
+      c.save(); c.translate(d * 0.66, 0.14); c.scale(d * 0.72, 0.8); c.rotate(0.06 * Math.sin(o.t * 2.5));
       c.beginPath(); c.moveTo(-0.05, -0.2); c.quadraticCurveTo(0.2, -0.36, 0.42, -0.3); c.quadraticCurveTo(0.34, -0.12, 0.4, 0.02); c.quadraticCurveTo(0.27, 0.08, 0.28, 0.22); c.quadraticCurveTo(0.1, 0.22, -0.05, 0.24); c.fillStyle = grad(c, -0.35, 0.25, ...(o.sick ? ['#5c623c', '#b5b48c'] : ['#a83c18', '#eda262'])); c.fill();
       for (const [x, y] of [[0.36, -0.27], [0.34, -0.02], [0.24, 0.17]]) curve(c, [0, y * 0.3, x * 0.5, y * 0.75, x, y], 0.016, '#6d1f0e88');
       c.restore();
     }
     // 輪郭。縦長の丸で、あごは細くとがる
     const outline = () => { c.beginPath(); c.ellipse(0, 0.06, 0.72, 0.9, 0, Math.PI, TAU); c.bezierCurveTo(0.72, 0.52, 0.53, 0.84, 0.2, 1.16); c.quadraticCurveTo(0.09, 1.26, 0, 1.26); c.quadraticCurveTo(-0.09, 1.26, -0.2, 1.16); c.bezierCurveTo(-0.53, 0.84, -0.72, 0.52, -0.72, 0.06); c.closePath(); };
-    outline(); c.fillStyle = grad(c, -G, G * 1.1, ...scale(o.sick)); c.fill();
+    outline(); c.fillStyle = grad(c, -G + 0.2, G * 1.07 + 0.2, ...scale(o.sick)); c.fill();
     c.save(); c.clip();
     // うろこは輪郭のきわだけに
     for (const [col, w, off, k0] of [[DARK, 0.015, 0, 0.45], [LIT, 0.01, 0.013, 0.45]]) for (let q = 0; q < 2; q++) {
@@ -68,9 +68,9 @@ var Draw = (() => {
       c.stroke();
     }
     // なめらかな肌
-    soft(c, 0, 0.16, 0.73, 1.14, o.sick ? '214,216,180' : '248,214,186', 0.95, 0, 0.5); soft(c, 0, 0.12, 0.54, 0.92, o.sick ? '222,224,190' : '253,230,212', 0.95, 0, 0.4);
+    soft(c, 0.03, 0.2, 0.68, 1.06, o.sick ? '214,216,180' : '248,214,186', 0.95, 0, 0.5); soft(c, 0, 0.12, 0.54, 0.92, o.sick ? '222,224,190' : '253,230,212', 0.95, 0, 0.4);
     soft(c, 0, -0.86, 0.8, 0.36, o.sick ? '66,72,40' : '176,52,18', 0.85, 0, 0.25); soft(c, 0, -0.38, 0.34, 0.17, LIT, 0.6); soft(c, -0.24, -0.62, 0.2, 0.06, '255,255,255', 0.6, -0.4);      // 鯉の赤い頭と、おでこのつや
-    for (const d of [-1, 1]) { soft(c, d * 0.54, 0.56, 0.16, 0.55, SH, 0.42, d * 0.5); soft(c, d * 0.32, 0.47, 0.2, 0.14, LIT, 0.75); soft(c, d * 0.37, 0.49, 0.22, 0.1, o.sick ? '150,160,100' : '236,140,120', 0.28); }
+    for (const d of [-1, 1]) { soft(c, d * 0.54, 0.56, 0.16, 0.5, SH, 0.2, d * 0.5); soft(c, d * 0.32, 0.47, 0.2, 0.14, LIT, 0.75); soft(c, d * 0.37, 0.49, 0.22, 0.1, o.sick ? '150,160,100' : '236,140,120', 0.28); }
     soft(c, 0, 1.28, 0.4, 0.2, SH, 0.5); soft(c, 0, 1.08, 0.11, 0.07, LIT, 0.7);
     c.restore();
     c.translate(0, 0.11);                   // 眉から口までの高さ
@@ -135,7 +135,7 @@ var Draw = (() => {
     c.scale(p.turn, 1); c.rotate(p.tilt);
     if (!s.alive) c.scale(1, -1);
     const sway = (u) => Math.sin(t * 5 - u * 3.2) * L * 0.075 * u * u * o.move;   // u: 0=頭 1=尾
-    const X = (u) => L * (0.4 - u * 1.05), H = (u) => L * 0.27 * fat * Math.pow(Math.sin(Math.PI * ((fat > 1.2 ? 0.2 : 0.24) + u * (fat > 1.2 ? 0.76 : 0.72))), 0.9) * 1.12 + L * 0.03;
+    const X = (u) => L * (0.34 - u * 0.99), H = (u) => L * 0.27 * fat * Math.pow(Math.sin(Math.PI * ((fat > 1.2 ? 0.2 : 0.24) + u * (fat > 1.2 ? 0.76 : 0.72))), 0.9) * 1.12 + L * 0.03;
     const fin = grad(c, -L * 0.45, L * 0.45, ...(o.sick ? ['#6d7048', '#b5b48c'] : ['#a83c18ee', '#e58a48e0', '#c65a28e0']));
     // 尾びれ
     const tx = X(1), ty = sway(1), f = sway(1.25) - ty;
@@ -163,14 +163,15 @@ var Draw = (() => {
       }
       c.lineWidth = L * w; c.strokeStyle = col; c.stroke();
     }
-    soft(c, X(0.45), -H(0.4) * 0.45, L * 0.5, L * 0.07 * fat, '255,246,226', 0.4); soft(c, X(0.5), H(0.4) * 1.05, L * 0.62, L * 0.13 * fat, '70,26,12', 0.5); soft(c, X(0.2), 0, L * 0.2, L * 0.36 * fat, '70,20,8', 0.42);       // つや、腹の影、頭の後ろの影
+    soft(c, X(0.45), -H(0.4) * 0.45, L * 0.5, L * 0.07 * fat, '255,246,226', 0.4); soft(c, X(0.5), H(0.4) * 1.05, L * 0.62, L * 0.13 * fat, '70,26,12', 0.5); soft(c, X(0.2), 0, L * 0.2, L * 0.36 * fat, '70,20,8', 0.12);       // つや、腹の影、頭の後ろの影
     c.restore();
     // 胸びれ
-    c.save(); c.translate(X(0.4), H(0.4) * 0.3 + sway(0.4)); c.rotate(0.5 + Math.sin(t * 3) * 0.35 * o.move); c.beginPath(); c.moveTo(0, -L * 0.03); c.quadraticCurveTo(-L * 0.18, -L * 0.1, -L * 0.29, -L * 0.03); c.quadraticCurveTo(-L * 0.26, L * 0.09, 0, L * 0.035); c.fillStyle = o.sick ? '#a3a476' : '#d9783af2'; c.fill(); for (let k = -2; k < 4; k++) curve(c, [0, k * L * 0.006, -L * 0.12, k * L * 0.017 - L * 0.01, -L * 0.23, k * L * 0.021], L * 0.006, '#7a26107a'); c.restore();
+    c.save(); c.translate(X(0.44), H(0.44) * 0.36 + sway(0.44)); c.rotate(0.5 + Math.sin(t * 3) * 0.35 * o.move); c.beginPath(); c.moveTo(0, -L * 0.03); c.quadraticCurveTo(-L * 0.18, -L * 0.1, -L * 0.29, -L * 0.03); c.quadraticCurveTo(-L * 0.26, L * 0.09, 0, L * 0.035); c.fillStyle = o.sick ? '#a3a476' : '#d9783af2'; c.fill(); for (let k = -2; k < 4; k++) curve(c, [0, k * L * 0.006, -L * 0.12, k * L * 0.017 - L * 0.01, -L * 0.23, k * L * 0.021], L * 0.006, '#7a26107a'); c.restore();
     // 顔
     c.translate(L * 0.27, 0); c.rotate(-p.tilt * 0.6);
-    const r = L * (s.stage === 1 ? 0.27 : fat > 1.2 ? 0.45 : 0.38);
+    const r = L * (s.stage === 1 ? 0.27 : fat > 1.2 ? 0.43 : 0.335);
     curve(c, [-r * 0.86, -r * 0.68, -r * 1.36, 0, -r * 0.76, r * 0.76], r * 0.045, '#4a140877'); curve(c, [-r * 0.82, -r * 0.66, -r * 1.3, 0, -r * 0.72, r * 0.74], r * 0.03, '#ffd9a877');       // えら
+    c.translate(0, -r * 0.2);             // 頭のてっぺんからあごまでを、胴の太さに合わせる
 if (sage) for (let i = 0; i < 44; i++) { const k = (i / 43 - 0.5) * 1.15, l = 1.15 - Math.abs(k) * 1.1 + noise(i) * 0.2; curve(c, [k * r * 0.5, r * 1.0, k * r * 0.8, r * (1.05 + l * 0.35), k * r * 0.5 + Math.sin(t * 1.6 + k * 3) * r * 0.14, r * (1.05 + l * 0.7)], r * 0.05, ['#fff8ea', '#ddd3c0', '#b9ae9c'][i * 7 % 3]); }
     face(c, r, { ...o, sage, t, span: L * 0.3 * fat, lx: o.lx * Math.sign(p.turn || 1) });
 if (sage) for (const d of [-1, 1]) for (let i = 0; i < 7; i++) curve(c, [d * r * 0.03, r * (0.76 + i * 0.007), d * r * 0.2, r * (0.74 + i * 0.012), d * r * (0.34 + noise(i) * 0.06), r * (0.95 + i * 0.012)], r * 0.018, i % 3 ? '#f1efee' : '#b9b5b8');
