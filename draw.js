@@ -48,7 +48,7 @@ var Draw = (() => {
   const scale = (sick) => sick ? ['#3f452b', '#7d8159', '#b0b088', '#d3d0ae'] : ['#7d2c14', '#cf6428', '#e9a566', '#f0dcbb'];      // 体の色（上から下）
 
   // 髪。根元から毛先へ細くなる房を重ねる。[根元x,y, 通る点1, 通る点2, 毛先x,y, 太さ, 色番号]
-  let hairStyle = 'curly', hairColor = 'navy';
+  let hairStyle = 'none', hairColor = 'navy';
   // 髪色。top: 上の房3色とつや, under: 下の層, shade: 額に落ちる影, shine: てっぺんのつや, line: 房のきわ
   const HAIR = {
     redbrown: { top: ['#43150f', '#5e2015', '#7c311d', '#cf835899'], under: ['#3a120d', '#511b12', '#6b2918', '#b0684866'], shade: '140,70,50', shine: '214,130,92', line: '#3a0c0655' },
@@ -140,7 +140,7 @@ var Draw = (() => {
       c.restore();
     }
     // 輪郭。縦長の丸で、あごは細くとがる
-    const outline = () => { c.beginPath(); c.ellipse(0, 0.06, 0.72, 0.8, 0, Math.PI, TAU); c.bezierCurveTo(0.72, 0.52, 0.53, 0.84, 0.2, 1.16); c.quadraticCurveTo(0.09, 1.26, 0, 1.26); c.quadraticCurveTo(-0.09, 1.26, -0.2, 1.16); c.bezierCurveTo(-0.53, 0.84, -0.72, 0.52, -0.72, 0.06); c.closePath(); };
+    const outline = () => { c.beginPath(); c.ellipse(0, 0.06, 0.72, 0.7, 0, Math.PI, TAU); c.bezierCurveTo(0.72, 0.52, 0.53, 0.84, 0.2, 1.16); c.quadraticCurveTo(0.09, 1.26, 0, 1.26); c.quadraticCurveTo(-0.09, 1.26, -0.2, 1.16); c.bezierCurveTo(-0.53, 0.84, -0.72, 0.52, -0.72, 0.06); c.closePath(); };
     outline(); c.fillStyle = grad(c, -G + 0.2, G * 1.07 + 0.2, ...scale(o.sick)); c.fill();
     c.save(); c.clip();
     // うろこは輪郭のきわだけに
@@ -151,7 +151,7 @@ var Draw = (() => {
     }
     // なめらかな肌
     soft(c, 0.02, 0.2, 0.6, 1.0, o.sick ? '214,216,180' : '248,214,186', 0.95, 0, 0.5); soft(c, 0, 0.16, 0.46, 0.84, o.sick ? '222,224,190' : '253,230,212', 0.95, 0, 0.4);
-    soft(c, 0, -0.86, 0.8, 0.36, o.sick ? '66,72,40' : '176,52,18', 0.85, 0, 0.25); soft(c, 0, -0.38, 0.34, 0.17, LIT, 0.6); soft(c, -0.24, -0.62, 0.2, 0.06, '255,255,255', 0.6, -0.4);      // 鯉の赤い頭と、おでこのつや
+    soft(c, 0, -0.66, 0.78, 0.5, o.sick ? '66,72,40' : '184,58,20', 0.9, 0, 0.3); soft(c, 0, -0.12, 0.26, 0.12, LIT, 0.45); soft(c, -0.2, -0.47, 0.19, 0.045, '255,255,255', 0.6, -0.4);      // 鯉の赤い頭と、おでこのつや
     for (const d of [-1, 1]) { soft(c, d * 0.54, 0.56, 0.16, 0.5, SH, 0.2, d * 0.5); soft(c, d * 0.31, 0.58, 0.2, 0.14, LIT, 0.75); soft(c, d * 0.35, 0.6, 0.22, 0.1, o.sick ? '150,160,100' : '236,140,120', 0.28); }
     soft(c, 0, 1.28, 0.4, 0.2, SH, 0.5); soft(c, 0, 1.08, 0.11, 0.07, LIT, 0.7);
     for (const d of [-1, 1]) { soft(c, d * 0.66, 0.5, 0.2, 0.62, o.sick ? '120,128,80' : '226,106,40', 0.6, d * 0.36); soft(c, d * 0.3, 1.06, 0.2, 0.12, o.sick ? '130,136,90' : '236,140,70', 0.35, d * -0.7); }   // ふちに残る鯉の朱色
@@ -226,7 +226,7 @@ var Draw = (() => {
       }
     }
     for (const d of [-1, 1]) soft(c, d * W * (m > 0.05 ? 0.93 : 1), my - (d > 0 ? 0.008 : 0.002), 0.034, 0.026, ink, m > 0.05 ? 0.6 : 0.95, 0, 0.15);        // 口角
-    if (!o.egg) { c.save(); c.translate(0, -0.99); c.scale(1, 1.2); c.translate(0, 1.06); hair(c, o); c.restore(); }   // 頭のてっぺんを支点に、生え際と毛先を下げる
+    if (!o.egg && hairStyle !== 'none') { c.save(); c.translate(0, -0.99); c.scale(1, 1.2); c.translate(0, 1.06); hair(c, o); c.restore(); }   // 頭のてっぺんを支点に、生え際と毛先を下げる
     c.restore();
   };
 
