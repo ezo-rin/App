@@ -140,7 +140,7 @@ var Draw = (() => {
       c.restore();
     }
     // 輪郭。縦長の丸で、あごはゆるく丸い
-    const outline = () => { c.beginPath(); c.ellipse(0, 0.06, 0.72, 0.7, 0, Math.PI, TAU); c.bezierCurveTo(0.72, 0.5, 0.57, 0.81, 0.32, 1.05); c.bezierCurveTo(0.215, 1.15, 0.11, 1.19, 0, 1.19); c.bezierCurveTo(-0.11, 1.19, -0.215, 1.15, -0.32, 1.05); c.bezierCurveTo(-0.57, 0.81, -0.72, 0.5, -0.72, 0.06); c.closePath(); };
+    const outline = () => { c.beginPath(); c.ellipse(0, 0.06, 0.72, 0.7, 0, Math.PI, TAU); c.bezierCurveTo(0.72, 0.46, 0.58, 0.74, 0.33, 0.965); c.bezierCurveTo(0.225, 1.06, 0.115, 1.095, 0, 1.095); c.bezierCurveTo(-0.115, 1.095, -0.225, 1.06, -0.33, 0.965); c.bezierCurveTo(-0.58, 0.74, -0.72, 0.46, -0.72, 0.06); c.closePath(); };
     outline(); c.fillStyle = grad(c, -G + 0.2, G * 1.07 + 0.2, ...scale(o.sick)); c.fill();
     c.save(); c.clip();
     // うろこは輪郭のきわだけに
@@ -153,7 +153,7 @@ var Draw = (() => {
     soft(c, 0.02, 0.2, 0.6, 1.0, o.sick ? '214,216,180' : '248,214,186', 0.95, 0, 0.5); soft(c, 0, 0.16, 0.46, 0.84, o.sick ? '222,224,190' : '253,230,212', 0.95, 0, 0.4);
     soft(c, 0, -0.66, 0.78, 0.5, o.sick ? '66,72,40' : '184,58,20', 0.9, 0, 0.3); soft(c, 0, -0.12, 0.26, 0.12, LIT, 0.45); soft(c, -0.2, -0.47, 0.19, 0.045, '255,255,255', 0.6, -0.4);      // 鯉の赤い頭と、おでこのつや
     for (const d of [-1, 1]) { soft(c, d * 0.54, 0.56, 0.16, 0.5, SH, 0.2, d * 0.5); soft(c, d * 0.31, 0.58, 0.2, 0.14, LIT, 0.75); soft(c, d * 0.35, 0.6, 0.22, 0.1, o.sick ? '150,160,100' : '236,140,120', 0.28); }
-    soft(c, 0, 1.22, 0.4, 0.2, SH, 0.5); soft(c, 0, 1.02, 0.11, 0.07, LIT, 0.7);
+    soft(c, 0, 1.15, 0.4, 0.17, SH, 0.5); soft(c, 0, 0.97, 0.11, 0.055, LIT, 0.6);
     for (const d of [-1, 1]) { soft(c, d * 0.66, 0.5, 0.2, 0.62, o.sick ? '120,128,80' : '226,106,40', 0.6, d * 0.36); soft(c, d * 0.3, 1.06, 0.2, 0.12, o.sick ? '130,136,90' : '236,140,70', 0.35, d * -0.7); }   // ふちに残る鯉の朱色
     // 肌の上にも、中央へ向かって消えていくうろこ。目と口のまわりはあける
     for (const [lo, hi, a] of [[0.72, 9, 0.5], [0.56, 0.72, 0.3], [0.4, 0.56, 0.15]]) for (const [col, off, w] of [[o.sick ? '70,80,40' : '150,62,26', 0, 0.011], [LIT, 0.012, 0.009]]) {
@@ -204,7 +204,7 @@ var Draw = (() => {
     for (const d of [-1, 1]) { oval(c, d * 0.052, 0.492, 0.026, 0.011, `rgba(${DARK},.85)`, d * -0.3); curve(c, [d * 0.108, 0.415, d * 0.137, 0.47, d * 0.092, 0.495], 0.013, `rgba(${DARK},.5)`); }
     c.restore();
     c.translate(0, -0.205);                 // 口の高さは別に決める
-    if (!o.sage) for (const d of [-1, 1]) for (const [x0, y0, x1, y1, x2, y2, w] of [[0.195, 0.775, 0.3, 0.79, 0.315, 1.03, 0.013]]) {   // 鯉の口ヒゲ
+    if (!o.sage) for (const d of [-1, 1]) for (const [x0, y0, x1, y1, x2, y2, w] of [[0.195, 0.775, 0.3, 0.79, 0.315, 0.97, 0.013]]) {   // 鯉の口ヒゲ
       const m = Math.sin((o.t || 0) * 1.8 + d) * 0.025, tip = [d * x2 + m, y2];
       c.beginPath(); c.moveTo(d * x0, y0 - w); c.quadraticCurveTo(d * (x1 + w), y1 - w, ...tip); c.quadraticCurveTo(d * (x1 - w), y1 + w * 1.4, d * x0, y0 + w); c.closePath(); c.fillStyle = o.sick ? '#8a8a5c' : '#d08a5a'; c.fill();
       curve(c, [d * x0, y0 - w * 0.4, d * x1, y1 - w * 0.2, d * (x2 - 0.01) + m, y2 - 0.05], 0.006, 'rgba(255,226,196,.75)');
