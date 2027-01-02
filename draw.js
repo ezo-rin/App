@@ -139,8 +139,8 @@ var Draw = (() => {
       for (const [x, y] of [[0.37, -0.28], [0.34, -0.15], [0.35, -0.02], [0.27, 0.09], [0.24, 0.18]]) curve(c, [0, y * 0.3, x * 0.5, y * 0.75, x, y], 0.016, '#6d1f0e88');
       c.restore();
     }
-    // 輪郭。縦長の丸で、あごは細くとがる
-    const outline = () => { c.beginPath(); c.ellipse(0, 0.06, 0.72, 0.7, 0, Math.PI, TAU); c.bezierCurveTo(0.72, 0.49, 0.53, 0.79, 0.2, 1.1); c.quadraticCurveTo(0.09, 1.2, 0, 1.2); c.quadraticCurveTo(-0.09, 1.2, -0.2, 1.1); c.bezierCurveTo(-0.53, 0.79, -0.72, 0.49, -0.72, 0.06); c.closePath(); };
+    // 輪郭。縦長の丸で、あごはゆるく丸い
+    const outline = () => { c.beginPath(); c.ellipse(0, 0.06, 0.72, 0.7, 0, Math.PI, TAU); c.bezierCurveTo(0.72, 0.5, 0.57, 0.81, 0.32, 1.05); c.bezierCurveTo(0.215, 1.15, 0.11, 1.19, 0, 1.19); c.bezierCurveTo(-0.11, 1.19, -0.215, 1.15, -0.32, 1.05); c.bezierCurveTo(-0.57, 0.81, -0.72, 0.5, -0.72, 0.06); c.closePath(); };
     outline(); c.fillStyle = grad(c, -G + 0.2, G * 1.07 + 0.2, ...scale(o.sick)); c.fill();
     c.save(); c.clip();
     // うろこは輪郭のきわだけに
