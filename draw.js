@@ -140,7 +140,7 @@ var Draw = (() => {
       c.restore();
     }
     // 輪郭。縦長の丸で、あごは細くとがる
-    const outline = () => { c.beginPath(); c.ellipse(0, 0.06, 0.72, 0.7, 0, Math.PI, TAU); c.bezierCurveTo(0.72, 0.52, 0.53, 0.84, 0.2, 1.16); c.quadraticCurveTo(0.09, 1.26, 0, 1.26); c.quadraticCurveTo(-0.09, 1.26, -0.2, 1.16); c.bezierCurveTo(-0.53, 0.84, -0.72, 0.52, -0.72, 0.06); c.closePath(); };
+    const outline = () => { c.beginPath(); c.ellipse(0, 0.06, 0.72, 0.7, 0, Math.PI, TAU); c.bezierCurveTo(0.72, 0.49, 0.53, 0.79, 0.2, 1.1); c.quadraticCurveTo(0.09, 1.2, 0, 1.2); c.quadraticCurveTo(-0.09, 1.2, -0.2, 1.1); c.bezierCurveTo(-0.53, 0.79, -0.72, 0.49, -0.72, 0.06); c.closePath(); };
     outline(); c.fillStyle = grad(c, -G + 0.2, G * 1.07 + 0.2, ...scale(o.sick)); c.fill();
     c.save(); c.clip();
     // うろこは輪郭のきわだけに
@@ -153,14 +153,14 @@ var Draw = (() => {
     soft(c, 0.02, 0.2, 0.6, 1.0, o.sick ? '214,216,180' : '248,214,186', 0.95, 0, 0.5); soft(c, 0, 0.16, 0.46, 0.84, o.sick ? '222,224,190' : '253,230,212', 0.95, 0, 0.4);
     soft(c, 0, -0.66, 0.78, 0.5, o.sick ? '66,72,40' : '184,58,20', 0.9, 0, 0.3); soft(c, 0, -0.12, 0.26, 0.12, LIT, 0.45); soft(c, -0.2, -0.47, 0.19, 0.045, '255,255,255', 0.6, -0.4);      // 鯉の赤い頭と、おでこのつや
     for (const d of [-1, 1]) { soft(c, d * 0.54, 0.56, 0.16, 0.5, SH, 0.2, d * 0.5); soft(c, d * 0.31, 0.58, 0.2, 0.14, LIT, 0.75); soft(c, d * 0.35, 0.6, 0.22, 0.1, o.sick ? '150,160,100' : '236,140,120', 0.28); }
-    soft(c, 0, 1.28, 0.4, 0.2, SH, 0.5); soft(c, 0, 1.08, 0.11, 0.07, LIT, 0.7);
+    soft(c, 0, 1.22, 0.4, 0.2, SH, 0.5); soft(c, 0, 1.02, 0.11, 0.07, LIT, 0.7);
     for (const d of [-1, 1]) { soft(c, d * 0.66, 0.5, 0.2, 0.62, o.sick ? '120,128,80' : '226,106,40', 0.6, d * 0.36); soft(c, d * 0.3, 1.06, 0.2, 0.12, o.sick ? '130,136,90' : '236,140,70', 0.35, d * -0.7); }   // ふちに残る鯉の朱色
     // 肌の上にも、中央へ向かって消えていくうろこ。目と口のまわりはあける
     for (const [lo, hi, a] of [[0.72, 9, 0.5], [0.56, 0.72, 0.3], [0.4, 0.56, 0.15]]) for (const [col, off, w] of [[o.sick ? '70,80,40' : '150,62,26', 0, 0.011], [LIT, 0.012, 0.009]]) {
       c.beginPath(); c.lineWidth = w; c.strokeStyle = `rgba(${col},${a})`;
       for (let j = 0; j < 26; j++) for (let i = -8; i <= 8; i++) {
         const x = (i + (j & 1) * 0.5) * 0.13, y = -1.16 + j * 0.095, e = Math.hypot(x / (0.72 - 0.3 * Math.max(0, y - 0.2)), (y - 0.17) / (y < 0.17 ? 0.92 : 1.17));
-        if (e <= lo || e > hi || Math.hypot((Math.abs(x) - 0.27) / 0.22, (y - 0.24) / 0.17) < 1 || Math.hypot(x / 0.27, (y - 0.85) / 0.11) < 1) continue;
+        if (e <= lo || e > hi || Math.hypot((Math.abs(x) - 0.27) / 0.22, (y - 0.24) / 0.17) < 1 || Math.hypot(x / 0.27, (y - 0.79) / 0.11) < 1) continue;
         c.moveTo(x + 0.065, y + off); c.arc(x, y + off, 0.065, 0, Math.PI);
       }
       c.stroke();
@@ -198,12 +198,12 @@ var Draw = (() => {
       c.restore();
     }
     // 細く通った鼻筋。片側にだけ影を落とす
-    c.save(); c.scale(1, 0.83);             // 鼻の長さ
+    c.save(); c.scale(1, 0.72);             // 鼻の長さ
     soft(c, 0.1, 0.24, 0.085, 0.34, SH, 0.36, 0.06); soft(c, -0.12, -0.02, 0.06, 0.2, SH, 0.28, 0.15); soft(c, 0.1, -0.06, 0.07, 0.17, SH, 0.26, -0.15);
     soft(c, -0.012, 0.2, 0.045, 0.36, LIT, 0.95); soft(c, 0, 0.52, 0.17, 0.05, SH, 0.75); soft(c, -0.01, 0.42, 0.05, 0.045, '255,255,255', 0.85);
     for (const d of [-1, 1]) { oval(c, d * 0.052, 0.492, 0.026, 0.011, `rgba(${DARK},.85)`, d * -0.3); curve(c, [d * 0.108, 0.415, d * 0.137, 0.47, d * 0.092, 0.495], 0.013, `rgba(${DARK},.5)`); }
     c.restore();
-    c.translate(0, -0.145);                 // 口の高さは別に決める
+    c.translate(0, -0.205);                 // 口の高さは別に決める
     if (!o.sage) for (const d of [-1, 1]) for (const [x0, y0, x1, y1, x2, y2, w] of [[0.195, 0.775, 0.3, 0.79, 0.315, 1.03, 0.013]]) {   // 鯉の口ヒゲ
       const m = Math.sin((o.t || 0) * 1.8 + d) * 0.025, tip = [d * x2 + m, y2];
       c.beginPath(); c.moveTo(d * x0, y0 - w); c.quadraticCurveTo(d * (x1 + w), y1 - w, ...tip); c.quadraticCurveTo(d * (x1 - w), y1 + w * 1.4, d * x0, y0 + w); c.closePath(); c.fillStyle = o.sick ? '#8a8a5c' : '#d08a5a'; c.fill();
